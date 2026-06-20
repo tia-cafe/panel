@@ -351,6 +351,8 @@
 
                 <div class="category-tabs" id="categoryTabs"></div>
 
+                <button class="btn btn-success" onclick="addCategory()">➕ افزودن دسته جدید</button>
+
                 <div id="menuItemsContainer"></div>
 
                 <button class="btn btn-success" onclick="addNewItem()">➕ افزودن آیتم جدید</button>
@@ -488,11 +490,34 @@
 
             const category = contentData.menu.categories.find(c => c.id === currentCategory);
             if (!category) return;
-            
+
+            const catHidden = category.hidden === true || category.hidden === 'true';
             container.innerHTML += `
-                <div class="category-hidden-checkbox">
-                    <p>دسته‌بندی مخفی شود؟</p>
-                    <input type="checkbox" ${category.hidden == 'false' ? "" : "checked"} onchange="updateCheckbox(this.checked)"/>
+                <div class="category-editor">
+                    <div class="menu-item-header">
+                        <strong>ویرایش دسته</strong>
+                        <button class="btn btn-danger" onclick="deleteCategory()">🗑️ حذف دسته</button>
+                    </div>
+                    <div class="form-group">
+                        <label>نام فارسی</label>
+                        <input type="text" value="${category.nameFA || ''}" onchange="updateCategoryField('nameFA', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>نام انگلیسی</label>
+                        <input type="text" value="${category.nameEN || ''}" onchange="updateCategoryField('nameEN', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>مسیر آیکون</label>
+                        <input type="text" value="${category.icon || ''}" onchange="updateCategoryField('icon', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>شناسه (ID)</label>
+                        <input type="text" value="${category.id || ''}" disabled>
+                    </div>
+                    <div class="category-hidden-checkbox">
+                        <p>دسته‌بندی مخفی شود؟</p>
+                        <input type="checkbox" ${catHidden ? "checked" : ""} onchange="updateCheckbox(this.checked)"/>
+                    </div>
                 </div>
             `;
 
@@ -535,6 +560,11 @@
                         <label>توضیحات</label>
                         <textarea onchange="updateItem(${index}, 'description', this.value)">${item.description || ''}</textarea>
                     </div>
+
+                    <div class="category-hidden-checkbox">
+                        <p>آیتم مخفی شود؟</p>
+                        <input type="checkbox" ${(item.hidden === true || item.hidden === 'true') ? "checked" : ""} onchange="updateItem(${index}, 'hidden', this.checked ? 'true' : 'false')"/>
+                    </div>
                 `;
                 container.appendChild(card);
             });
@@ -548,6 +578,42 @@
         function updateItem(index, field, value) {
             const category = contentData.menu.categories.find(c => c.id === currentCategory);
             category.items[index][field] = value;
+        }
+
+        function updateCategoryField(field, value) {
+            const category = contentData.menu.categories.find(c => c.id === currentCategory);
+            category[field] = value;
+            if (field === 'nameFA') renderCategoryTabs();
+        }
+
+        function addCategory() {
+            const id = 'category-' + Date.now();
+            contentData.menu.categories.push({
+                id: id,
+                nameFA: 'دسته جدید',
+                nameEN: 'New Category',
+                icon: '/img/coffee.svg',
+                hidden: 'false',
+                items: []
+            });
+            currentCategory = id;
+            renderCategoryTabs();
+            renderMenuItems();
+        }
+
+        function deleteCategory() {
+            if (contentData.menu.categories.length <= 1) {
+                alert('حداقل یک دسته باید باقی بماند');
+                return;
+            }
+            if (!confirm('آیا از حذف این دسته و تمام آیتم‌های آن مطمئن هستید؟')) return;
+
+            const idx = contentData.menu.categories.findIndex(c => c.id === currentCategory);
+            if (idx === -1) return;
+            contentData.menu.categories.splice(idx, 1);
+            currentCategory = contentData.menu.categories[0].id;
+            renderCategoryTabs();
+            renderMenuItems();
         }
 
         function deleteItem(index) {
