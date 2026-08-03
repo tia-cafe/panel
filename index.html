@@ -126,11 +126,96 @@
             background: #f9f9ff;
         }
 
+        .image-upload.dragover {
+            border-color: #667eea;
+            background: #eef0ff;
+        }
+
         .image-preview {
             max-width: 100%;
             max-height: 200px;
             margin-top: 10px;
             border-radius: 5px;
+        }
+
+        /* Item image upload — preview box mirrors the menu card exactly:
+           86x86 tile, photo at 78px wide on the 46:36 reference ratio. */
+        .item-img-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .item-img-tile {
+            width: 86px;
+            height: 86px;
+            flex-shrink: 0;
+            background: #BFBFBF29;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .item-img-tile img {
+            width: 46px;
+            height: 36px;
+            object-fit: contain;
+        }
+
+        .item-img-tile img.card-photo {
+            width: 78px;
+            height: auto;
+            aspect-ratio: 46 / 36;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        .item-img-fields {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .item-img-upload {
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .item-img-upload:hover,
+        .item-img-upload.dragover {
+            border-color: #667eea;
+            background: #f9f9ff;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+            margin-left: 0;
+            margin-top: 8px;
+        }
+
+        .img-hint {
+            font-size: 11px;
+            color: #888;
+            margin-top: 6px;
+        }
+
+        .upload-progress {
+            font-size: 12px;
+            color: #667eea;
+            margin-top: 6px;
+            display: none;
         }
 
         .btn {
@@ -541,9 +626,27 @@
                     </div>
                     
                     <div class="form-group">
-                        <label>آدرس تصویر</label>
-                        <input type="text" value="${item.img}" onchange="updateItem(${index}, 'img', this.value)">
-                        ${item.img ? `<img src="${'https://raw.githubusercontent.com/tia-cafe/tiacafe/refs/heads/main' + item.img}" class="image-preview">` : ''}
+                        <label>تصویر آیتم</label>
+                        <div class="item-img-row">
+                            <div class="item-img-tile">
+                                <img id="itemImgPreview_${index}"
+                                     class="${isRasterPath(item.img) ? 'card-photo' : ''}"
+                                     src="${itemImgPreviewSrc(item.img)}" alt="">
+                            </div>
+                            <div class="item-img-fields">
+                                <div class="item-img-upload" data-item-index="${index}"
+                                     onclick="document.getElementById('itemImgInput_${index}').click()">
+                                    📎 آپلود تصویر (کلیک یا کشیدن فایل)
+                                    <input type="file" id="itemImgInput_${index}" accept="image/*"
+                                           style="display:none;" onchange="handleItemImageUpload(${index}, this)">
+                                </div>
+                                <div class="upload-progress" id="itemImgProgress_${index}">در حال آپلود...</div>
+                                <div class="img-hint">تصویر به‌طور خودکار به نسبت ۴۶:۳۶ برش و بهینه می‌شود (حداکثر ۱۰ مگابایت)</div>
+                                <input type="text" id="itemImgPath_${index}" value="${escapeAttr(item.img)}"
+                                       onchange="updateItemImage(${index}, this.value)">
+                                <button type="button" class="btn btn-sm" onclick="resetItemImage(${index})">↩️ آیکون پیش‌فرض</button>
+                            </div>
+                        </div>
                     </div>
                     
                     <div class="form-group">
@@ -578,6 +681,166 @@
         function updateItem(index, field, value) {
             const category = contentData.menu.categories.find(c => c.id === currentCategory);
             category.items[index][field] = value;
+        }
+
+        // ---- Item image helpers -------------------------------------------------
+
+        const DEFAULT_ITEM_ICON = '/img/icon-menu.svg';
+
+        // Reference logo aspect ratio (/img/icon-menu.svg is 46x36).
+        const IMG_ASPECT_W = 46;
+        const IMG_ASPECT_H = 36;
+        // Rendered at 78px wide on the card; store at 4x for retina displays.
+        const IMG_TARGET_W = 312;
+        const IMG_TARGET_H = Math.round(IMG_TARGET_W * IMG_ASPECT_H / IMG_ASPECT_W); // 244
+        const MAX_ITEM_IMG_BYTES = 10 * 1024 * 1024;
+
+        function escapeAttr(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function isRasterPath(src) {
+            return /\.(png|jpe?g|gif|webp|avif|bmp)(\?.*)?$/i.test(String(src || ''));
+        }
+
+        // Resolve a repo-relative path to a raw.githubusercontent URL for preview.
+        function itemImgPreviewSrc(src) {
+            const path = String(src || DEFAULT_ITEM_ICON);
+            if (/^(https?:|data:)/i.test(path)) return escapeAttr(path);
+            return escapeAttr(`https://raw.githubusercontent.com/${GITHUB_REPO}/main${path.startsWith('/') ? '' : '/'}${path}`);
+        }
+
+        function updateItemImage(index, value) {
+            const path = String(value || '').trim() || DEFAULT_ITEM_ICON;
+            updateItem(index, 'img', path);
+
+            const preview = document.getElementById(`itemImgPreview_${index}`);
+            if (preview) {
+                preview.src = itemImgPreviewSrc(path);
+                preview.className = isRasterPath(path) ? 'card-photo' : '';
+            }
+            const field = document.getElementById(`itemImgPath_${index}`);
+            if (field) field.value = path;
+        }
+
+        function resetItemImage(index) {
+            updateItemImage(index, DEFAULT_ITEM_ICON);
+        }
+
+        /**
+         * Normalize an uploaded image to the reference logo's aspect ratio.
+         * Center-crops to 46:36 (cover semantics), scales to IMG_TARGET_W, and
+         * re-encodes as WebP so the stored asset matches how it renders.
+         * Falls back to the original file if the canvas pipeline is unavailable.
+         */
+        function normalizeItemImage(file) {
+            return new Promise((resolve) => {
+                const objectUrl = URL.createObjectURL(file);
+                const img = new Image();
+
+                img.onload = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    try {
+                        const targetRatio = IMG_TARGET_W / IMG_TARGET_H;
+                        const srcRatio = img.naturalWidth / img.naturalHeight;
+
+                        // Center-crop the source to the target ratio.
+                        let sw = img.naturalWidth;
+                        let sh = img.naturalHeight;
+                        if (srcRatio > targetRatio) {
+                            sw = Math.round(img.naturalHeight * targetRatio);
+                        } else {
+                            sh = Math.round(img.naturalWidth / targetRatio);
+                        }
+                        const sx = Math.round((img.naturalWidth - sw) / 2);
+                        const sy = Math.round((img.naturalHeight - sh) / 2);
+
+                        // Never upscale past the source resolution.
+                        const outW = Math.min(IMG_TARGET_W, sw);
+                        const outH = Math.round(outW / targetRatio);
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = outW;
+                        canvas.height = outH;
+                        const ctx = canvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+
+                        canvas.toBlob((blob) => {
+                            if (!blob) return resolve({ blob: file, extension: null });
+                            resolve({ blob: blob, extension: 'webp' });
+                        }, 'image/webp', 0.9);
+                    } catch (e) {
+                        console.warn('Image normalize failed, uploading original:', e);
+                        resolve({ blob: file, extension: null });
+                    }
+                };
+
+                img.onerror = () => {
+                    URL.revokeObjectURL(objectUrl);
+                    resolve({ blob: file, extension: null });
+                };
+
+                img.src = objectUrl;
+            });
+        }
+
+        async function handleItemImageUpload(index, input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                alert('فقط فایل تصویری مجاز است');
+                input.value = '';
+                return;
+            }
+            if (file.size > MAX_ITEM_IMG_BYTES) {
+                alert('حجم فایل بیش از ۱۰ مگابایت است');
+                input.value = '';
+                return;
+            }
+
+            const preview = document.getElementById(`itemImgPreview_${index}`);
+            const progress = document.getElementById(`itemImgProgress_${index}`);
+
+            // Immediate local preview.
+            const localUrl = URL.createObjectURL(file);
+            if (preview) {
+                preview.src = localUrl;
+                preview.className = 'card-photo';
+            }
+            if (progress) progress.style.display = 'block';
+
+            try {
+                // SVGs are already vector — upload untouched. Rasters get normalized.
+                const isSvg = file.type === 'image/svg+xml';
+                const normalized = isSvg
+                    ? { blob: file, extension: 'svg' }
+                    : await normalizeItemImage(file);
+
+                const result = await uploadToGitHub(normalized.blob, 'item', {
+                    filename: file.name,
+                    extension: normalized.extension
+                });
+
+                updateItemImage(index, '/' + result.path);
+                showMessage('✅ تصویر آیتم آپلود شد', 'success');
+            } catch (error) {
+                console.error('Item image upload error:', error);
+                alert('خطا در آپلود تصویر: ' + error.message);
+                // Roll back the optimistic preview.
+                const category = contentData.menu.categories.find(c => c.id === currentCategory);
+                updateItemImage(index, (category && category.items[index].img) || DEFAULT_ITEM_ICON);
+            } finally {
+                URL.revokeObjectURL(localUrl);
+                if (progress) progress.style.display = 'none';
+                input.value = '';
+            }
         }
 
         function updateCategoryField(field, value) {
@@ -630,10 +893,11 @@
                 id: 'new-item-' + Date.now(),
                 nameFA: 'آیتم جدید',
                 nameEN: 'New Item',
-                img: '/img/icon-menu.svg',
+                img: DEFAULT_ITEM_ICON,
                 price1: '',
                 price2: '',
-                description: ''
+                description: '',
+                hidden: 'false'
             });
             renderMenuItems();
         }
@@ -731,11 +995,18 @@
             }
         }
 
-        // Upload file to GitHub repository
-        async function uploadToGitHub(file, type) {
-            // Generate filename with timestamp
+        // Upload a File or Blob to the GitHub repository.
+        // opts.filename / opts.extension let callers upload processed Blobs,
+        // which carry no `name` of their own.
+        async function uploadToGitHub(file, type, opts) {
+            opts = opts || {};
+
+            const sourceName = opts.filename || file.name || '';
+            const rawExt = opts.extension || (sourceName.includes('.') ? sourceName.split('.').pop() : '');
+            // Keep the path safe: only allow a short alphanumeric extension.
+            const extension = /^[A-Za-z0-9]{1,5}$/.test(rawExt) ? rawExt.toLowerCase() : 'bin';
+
             const timestamp = Date.now();
-            const extension = file.name.split('.').pop();
             const folder = 'img';
             const filename = `${type}_${timestamp}.${extension}`;
             const path = `${folder}/${filename}`;
@@ -808,10 +1079,48 @@
             });
         }
 
+        // Drag and drop for the per-item image zones. Delegated on the container
+        // because item cards are re-rendered on every category switch.
+        (function setupItemImageDragDrop() {
+            const container = document.getElementById('menuItemsContainer');
+            if (!container) return;
+
+            const zoneOf = (e) => (e.target.closest ? e.target.closest('.item-img-upload') : null);
+
+            container.addEventListener('dragover', (e) => {
+                const zone = zoneOf(e);
+                if (!zone) return;
+                e.preventDefault();
+                zone.classList.add('dragover');
+            });
+
+            container.addEventListener('dragleave', (e) => {
+                const zone = zoneOf(e);
+                if (zone) zone.classList.remove('dragover');
+            });
+
+            container.addEventListener('drop', (e) => {
+                const zone = zoneOf(e);
+                if (!zone) return;
+                e.preventDefault();
+                zone.classList.remove('dragover');
+
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (!files || !files.length) return;
+
+                const index = Number(zone.dataset.itemIndex);
+                const input = document.getElementById(`itemImgInput_${index}`);
+                if (!input) return;
+
+                input.files = files;
+                handleItemImageUpload(index, input);
+            });
+        })();
+
         // Setup drag and drop for all upload zones
         document.querySelectorAll('.image-upload').forEach((zone, index) => {
             const inputs = ['mixedInput'];
-            const sections = ['mixed'];
+            const sections = ['hero'];
 
             zone.addEventListener('dragover', (e) => {
                 e.preventDefault();
