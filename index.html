@@ -1,1149 +1,1249 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fa" dir="rtl">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>پنل مدیریت کافه تیا</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>پنل مدیریت کافه تیا</title>
+  <meta name="robots" content="noindex">
+  <style>
+    @font-face {
+      font-family: 'IranSansX';
+      font-style: normal;
+      font-display: swap;
+      font-weight: 400;
+      src: url('fonts/iransansx.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'IranSansX';
+      font-style: normal;
+      font-display: swap;
+      font-weight: 500;
+      src: url('fonts/iransansx-medium.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'IranSansX';
+      font-style: normal;
+      font-display: swap;
+      font-weight: 700;
+      src: url('fonts/iransansx-bold.ttf') format('truetype');
+    }
 
-        body {
-            font-family: Tahoma, Arial, sans-serif;
-            background: #f5f5f5;
-            direction: rtl;
-        }
+    :root {
+      --primary-blue: #2659BF;
+      --primary-blue-dark: #1e47a0;
+      --text-dark: #1f2937;
+      --text-gray: #6b7280;
+      --bg-gray: #FAFAFA;
+      --page-bg: #e5e5e5;
+      --card-bg: #ffffff;
+      --border: #0000001a;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --danger: #c62828;
+    }
 
-        .container {
-            display: flex;
-            height: 100vh;
-        }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-        .editor-panel {
-            width: 100%;
-            background: white;
-            padding: 20px;
-            overflow-y: auto;
-            border-left: 2px solid #e0e0e0;
-        }
+    body {
+      font-family: 'IranSansX', Tahoma, sans-serif;
+      background: var(--page-bg);
+      color: var(--text-dark);
+      min-height: 100dvh;
+    }
 
-        .preview-panel {
-            width: 50%;
-            background: #f9f9f9;
-            padding: 20px;
-            overflow-y: auto;
-            display: none;
-        }
+    .admin-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--card-bg);
+      border-bottom: 0.5px solid var(--border);
+      box-shadow: 0 4px 10px rgb(0 0 0 / 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+    }
 
-        @media (max-width: 768px) {
-            .container {
-                flex-direction: column;
-            }
+    .admin-bar__title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary-blue);
+    }
 
-            .editor-panel,
-            .preview-panel {
-                width: 100%;
-            }
-        }
+    .admin-bar__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 20px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-        }
+    .btn {
+      border: 0;
+      border-radius: var(--radius-sm);
+      padding: 9px 16px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+    .btn:disabled { opacity: 0.35; cursor: default; }
 
-        .header h1 {
-            font-size: 24px;
-            margin-bottom: 5px;
-        }
+    .btn--brand { background: var(--primary-blue); color: #fff; }
+    .btn--brand:hover:not(:disabled) { background: var(--primary-blue-dark); }
+    .btn--ghost {
+      background: var(--bg-gray);
+      color: var(--text-dark);
+      border: 0.5px solid var(--border);
+    }
+    .btn--ghost:hover:not(:disabled) { background: #efefef; }
+    .btn--danger { background: none; color: var(--danger); font-size: 14px; padding: 4px 8px; }
+    .btn--sm { padding: 6px 12px; font-size: 12px; margin-top: 8px; }
+    .btn--icon { padding: 4px 10px; font-size: 15px; line-height: 1.4; }
+    .btn--add {
+      background: none;
+      border: 2px dashed #c9ced6;
+      color: var(--text-gray);
+      width: 100%;
+      margin-top: 8px;
+      font-weight: 600;
+    }
+    .btn--add:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
 
-        .header p {
-            opacity: 0.9;
-            font-size: 14px;
-        }
+    .admin-status {
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text-gray);
+      min-height: 36px;
+    }
+    .admin-status.is-error { color: var(--danger); }
 
-        .section {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      max-width: 90vw;
+      background: var(--primary-blue);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+      font-size: 14px;
+      text-align: center;
+    }
 
-        .section-title {
-            font-size: 18px;
-            font-weight: bold;
-            margin-bottom: 15px;
-            color: #333;
-            border-bottom: 2px solid #667eea;
-            padding-bottom: 10px;
-        }
+    .admin-app {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 8px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
 
-        .form-group {
-            margin-bottom: 15px;
-        }
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      border: 0.5px solid var(--border);
+      box-shadow: 0 4px 10px rgb(0 0 0 / 0.04);
+      padding: 16px 20px;
+    }
 
-        .form-group label {
-            display: block;
-            margin-bottom: 5px;
-            color: #555;
-            font-weight: bold;
-            font-size: 14px;
-        }
+    .card__title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
-        .form-group input,
-        .form-group textarea {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            font-family: Tahoma, Arial, sans-serif;
-            font-size: 14px;
-        }
+    .field { display: block; margin-bottom: 12px; }
+    .field:last-child { margin-bottom: 0; }
 
-        .form-group textarea {
-            min-height: 80px;
-            resize: vertical;
-        }
+    .field__label {
+      display: block;
+      font-size: 13px;
+      color: var(--text-gray);
+      margin-bottom: 5px;
+    }
 
-        .image-upload {
-            border: 2px dashed #ddd;
-            border-radius: 5px;
-            padding: 20px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field textarea {
+      width: 100%;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 14px;
+      color: inherit;
+    }
+    .field input:focus,
+    .field textarea:focus { outline: 2px solid #2659bf33; border-color: var(--primary-blue); }
+    .field input:disabled { background: var(--bg-gray); color: var(--text-gray); }
+    .field textarea { resize: vertical; min-height: 56px; }
 
-        .image-upload:hover {
-            border-color: #667eea;
-            background: #f9f9ff;
-        }
+    .field__upload { display: flex; gap: 8px; align-items: center; }
+    .field__upload input { flex: 1; }
+    .btn--upload { white-space: nowrap; padding: 9px 14px; }
 
-        .image-upload.dragover {
-            border-color: #667eea;
-            background: #eef0ff;
-        }
+    .field--row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-        .image-preview {
-            max-width: 100%;
-            max-height: 200px;
-            margin-top: 10px;
-            border-radius: 5px;
-        }
+    .hint { font-size: 12px; color: var(--text-gray); line-height: 1.7; }
+    .img-hint { font-size: 11px; color: var(--text-gray); margin-top: 6px; line-height: 1.6; }
 
-        /* Item image upload — preview box mirrors the menu card exactly:
-           86x86 tile, photo at 78px wide on the 46:36 reference ratio. */
-        .item-img-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 15px;
-            flex-wrap: wrap;
-        }
+    .login { max-width: 340px; margin: 48px auto 0; }
+    .login .btn { width: 100%; margin-top: 4px; }
 
-        .item-img-tile {
-            width: 86px;
-            height: 86px;
-            flex-shrink: 0;
-            background: #BFBFBF29;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
+    /* -------------------------------------------------------------- hero */
 
-        .item-img-tile img {
-            width: 46px;
-            height: 36px;
-            object-fit: contain;
-        }
+    .image-upload {
+      border: 2px dashed #c9ced6;
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-gray);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .image-upload:hover,
+    .image-upload.dragover { border-color: var(--primary-blue); background: #2659bf0a; }
 
-        .item-img-tile img.card-photo {
-            width: 78px;
-            height: auto;
-            aspect-ratio: 46 / 36;
-            object-fit: cover;
-            object-position: center;
-            border-radius: 6px;
-            background: #fff;
-        }
+    .hero-preview { margin: 10px 0; }
+    .media-preview {
+      max-width: 240px;
+      max-height: 160px;
+      border-radius: var(--radius-sm);
+      display: block;
+      background: var(--bg-gray);
+    }
 
-        .item-img-fields {
-            flex: 1;
-            min-width: 220px;
-        }
+    /* ---------------------------------------------------------- category */
 
-        .item-img-upload {
-            border: 2px dashed #ddd;
-            border-radius: 5px;
-            padding: 12px;
-            text-align: center;
-            cursor: pointer;
-            font-size: 13px;
-            color: #666;
-            transition: all 0.3s;
-        }
+    .category-tabs {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--bg-gray);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 0 8px;
+      margin-bottom: 12px;
+    }
+    .category-tabs::-webkit-scrollbar { display: none; }
 
-        .item-img-upload:hover,
-        .item-img-upload.dragover {
-            border-color: #667eea;
-            background: #f9f9ff;
-        }
+    .category-tab {
+      border: 0;
+      background: none;
+      padding: 14px 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dark);
+      white-space: nowrap;
+      cursor: pointer;
+      border-bottom: 1.5px solid transparent;
+      transition: color 0.2s ease, border-bottom-color 0.2s ease;
+    }
+    .category-tab.active { color: var(--primary-blue); border-bottom-color: var(--primary-blue); }
+    .tab-badge {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text-gray);
+      background: #e5e7eb;
+      border-radius: 6px;
+      padding: 1px 5px;
+      margin-right: 4px;
+    }
 
-        .btn-sm {
-            padding: 6px 12px;
-            font-size: 12px;
-            margin-left: 0;
-            margin-top: 8px;
-        }
+    .category-editor {
+      background: var(--card-bg);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
 
-        .img-hint {
-            font-size: 11px;
-            color: #888;
-            margin-top: 6px;
-        }
+    .menu-item-card {
+      background: var(--bg-gray);
+      border: 0.5px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
 
-        .upload-progress {
-            font-size: 12px;
-            color: #667eea;
-            margin-top: 6px;
-            display: none;
-        }
+    .item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text-dark);
+      margin-bottom: 12px;
+    }
+    .row-actions { display: flex; align-items: center; gap: 6px; }
 
-        .btn {
-            background: #667eea;
-            color: white;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 14px;
-            font-weight: bold;
-            transition: all 0.3s;
-            margin-left: 10px;
-        }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 14px;
+      margin-top: 10px;
+      color: var(--text-dark);
+    }
+    .checkbox-row input { width: 18px; height: 18px; accent-color: var(--primary-blue); }
 
-        .btn:hover {
-            background: #5568d3;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.4);
-        }
+    /* Item image upload — preview box mirrors the menu card exactly:
+       86x86 tile, photo at 78px wide on the 46:36 reference ratio. */
+    .item-img-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .item-img-tile {
+      width: 86px;
+      height: 86px;
+      flex-shrink: 0;
+      background: #BFBFBF29;
+      border: 0.5px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .item-img-tile img {
+      width: 46px;
+      height: 36px;
+      object-fit: contain;
+    }
+    .item-img-tile img.card-photo {
+      width: 78px;
+      height: auto;
+      aspect-ratio: 46 / 36;
+      object-fit: cover;
+      object-position: center;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .item-img-fields { flex: 1; min-width: 220px; }
+    .item-img-upload {
+      border: 2px dashed #c9ced6;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-gray);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .item-img-upload:hover,
+    .item-img-upload.dragover { border-color: var(--primary-blue); background: #2659bf0a; }
+    .upload-progress { font-size: 12px; color: var(--primary-blue); margin-top: 6px; display: none; }
+    .item-img-fields input[type="text"] { margin-top: 8px; }
 
-        .btn-success {
-            background: #10b981;
-        }
-
-        .btn-success:hover {
-            background: #059669;
-        }
-
-        .btn-danger {
-            background: #ef4444;
-        }
-
-        .btn-danger:hover {
-            background: #dc2626;
-        }
-
-        .menu-item-card {
-            background: #f9f9f9;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .menu-item-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-        }
-
-        .category-hidden-checkbox {
-            display: flex;
-            gap: 10px;
-        }
-
-        .category-hidden-checkbox {
-            display: flex;
-            gap: 10px;
-        }
-
-        .category-tabs {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-        }
-
-        .category-tab {
-            padding: 10px 20px;
-            background: #f0f0f0;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.3s;
-        }
-
-        .category-tab.active {
-            background: #667eea;
-            color: white;
-        }
-
-        .preview-frame {
-            width: 100%;
-            height: calc(100vh - 100px);
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            background: white;
-        }
-
-        .status-message {
-            padding: 15px;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            display: none;
-        }
-
-        .status-success {
-            background: #d1fae5;
-            color: #065f46;
-            border: 1px solid #10b981;
-        }
-
-        .status-error {
-            background: #fee2e2;
-            color: #991b1b;
-            border: 1px solid #ef4444;
-        }
-
-        .loading {
-            display: none;
-            text-align: center;
-            padding: 20px;
-        }
-
-        .spinner {
-            border: 3px solid #f3f3f3;
-            border-top: 3px solid #667eea;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-
-        @keyframes spin {
-            0% {
-                transform: rotate(0deg);
-            }
-
-            100% {
-                transform: rotate(360deg);
-            }
-        }
-
-        .actions {
-            display: flex;
-            gap: 10px;
-            margin-top: 20px;
-            padding-top: 20px;
-            border-top: 2px solid #e0e0e0;
-        }
-
-        .auth-section {
-            max-width: 500px;
-            margin: 50px auto;
-            padding: 30px;
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-    </style>
+    @media (max-width: 560px) {
+      .field--row { grid-template-columns: 1fr; }
+      .admin-bar { padding: 12px 14px; align-items: flex-start; }
+      .admin-bar__title { font-size: 17px; }
+      .admin-app { padding: 8px 10px 40px; }
+      .card { padding: 14px; }
+    }
+  </style>
 </head>
-
 <body>
-    <div id="authSection" class="auth-section" style="display:none;">
-        <div class="header">
-            <h1>🔐 احراز هویت</h1>
-            <p>برای دسترسی به پنل مدیریت، توکن GitHub را وارد کنید</p>
-        </div>
-        <div class="form-group">
-            <label>GitHub Personal Access Token</label>
-            <input type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxx">
-        </div>
-        <div class="form-group">
-            <label>نام کاربری GitHub / نام Repository</label>
-            <input type="text" id="repoInput" placeholder="username/repository">
-        </div>
-        <button class="btn btn-success" onclick="authenticate()">ورود</button>
+  <header class="admin-bar">
+    <h1 class="admin-bar__title">پنل مدیریت کافه تیا</h1>
+    <div id="admin-actions" class="admin-bar__actions" hidden>
+      <button id="btn-download" class="btn btn--ghost" type="button">دانلود بکاپ</button>
+      <button id="btn-save" class="btn btn--brand" type="button">ذخیره</button>
+      <button id="btn-logout" class="btn btn--ghost" type="button">خروج</button>
     </div>
+  </header>
+  <p id="status" class="admin-status" role="status"></p>
+  <main id="app" class="admin-app"></main>
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="heroFile" accept="image/*,video/*" hidden>
+  <input type="file" id="itemFile" accept="image/*" hidden>
 
-    <div id="mainContainer" class="container" style="display:none;">
-        <div class="editor-panel">
-            <div class="header">
-                <h1>پنل مدیریت کافه تیا</h1>
+  <script>
+  (() => {
+    const $app = document.getElementById('app');
+    const $status = document.getElementById('status');
+    const $actions = document.getElementById('admin-actions');
+    const $toast = document.getElementById('toast');
+    const $heroFile = document.getElementById('heroFile');
+    const $itemFile = document.getElementById('itemFile');
+
+    let model = null;
+    let gh = null; // { repo, branch, token, contentSha }
+    let currentCategory = '';
+    let dirty = false;
+    let saving = false;
+    let itemImgIndex = null;
+    let heroObjectUrl = null;
+
+    const BACKUP_ENDPOINT = 'https://panel-backup.tiamenu.ir/backup';
+    const AUTOSAVE_KEY = 'tiacafe-autosave-sec';
+    const loadAutoSave = () => {
+      const value = Number(localStorage.getItem(AUTOSAVE_KEY));
+      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 60;
+    };
+    let autoSaveSec = loadAutoSave();
+    let lastAutoTry = Date.now();
+
+    const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
+    ));
+
+    const setStatus = (message, isError = false) => {
+      $status.textContent = message;
+      $status.classList.toggle('is-error', isError);
+    };
+
+    const showToast = (message) => {
+      $toast.textContent = message;
+      $toast.hidden = false;
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => { $toast.hidden = true; }, 4000);
+    };
+
+    /* ------------------------------------------------------------- login UI */
+
+    function renderLogin() {
+      $actions.hidden = true;
+      $app.innerHTML = `
+        <section class="card login">
+          <h2 class="card__title">ورود مدیر</h2>
+          <label class="field">
+            <span class="field__label">رمز عبور</span>
+            <input id="login-password" type="password" autocomplete="current-password">
+          </label>
+          <button id="btn-login" class="btn btn--brand" type="button">ورود</button>
+        </section>`;
+      const $password = document.getElementById('login-password');
+      const tryLogin = () => login($password.value);
+      document.getElementById('btn-login').addEventListener('click', tryLogin);
+      $password.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); });
+      $password.focus();
+    }
+
+    /* ----------------------------------------------------- crypto (login) */
+
+    const bytesFromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+
+    async function decryptSecret(password, secret) {
+      const base = await crypto.subtle.importKey(
+        'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey'],
+      );
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: bytesFromB64(secret.salt), iterations: 200_000, hash: 'SHA-256' },
+        base,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt'],
+      );
+      const plain = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: bytesFromB64(secret.iv) },
+        key,
+        bytesFromB64(secret.data),
+      );
+      return new TextDecoder().decode(plain); // the GitHub token
+    }
+
+    /* ------------------------------------------------------ github helpers */
+
+    const api = (path, options = {}) => fetch(`https://api.github.com${path}`, {
+      ...options,
+      headers: {
+        accept: 'application/vnd.github+json',
+        authorization: `Bearer ${gh.token}`,
+        'content-type': 'application/json',
+        ...(options.headers ?? {}),
+      },
+    });
+
+    const b64encode = (text) => {
+      const bytes = new TextEncoder().encode(text);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(binary);
+    };
+
+    const bytesB64 = (bytes) => {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(binary);
+    };
+
+    async function loadMenu() {
+      const response = await api(`/repos/${gh.repo}/contents/data/content.json?ref=${encodeURIComponent(gh.branch)}`);
+      if (!response.ok) throw new Error(`GitHub ${response.status}`);
+      const file = await response.json();
+      gh.contentSha = file.sha;
+      model = JSON.parse(new TextDecoder().decode(bytesFromB64(file.content)));
+      delete model.sha;
+      currentCategory = model.menu.categories[0]?.id || '';
+      renderEditor();
+    }
+
+    /* ----------------------------------------------------------- editor UI */
+
+    const isHidden = (value) => value === true || value === 'true';
+
+    function currentCategoryObj() {
+      return model?.menu.categories.find((c) => c.id === currentCategory);
+    }
+
+    function renderEditor() {
+      $actions.hidden = false;
+      const m = model;
+      const h = m.homepage;
+      $app.innerHTML = `
+        <section class="card">
+          <h2 class="card__title">تنظیمات صفحه اصلی</h2>
+          <div class="field">
+            <span class="field__label">تصویر هیرو</span>
+            <div class="image-upload" data-drop="hero" data-action="pick-hero">
+              📎 کلیک کنید یا فایل را بکشید (تصویر یا ویدیو، حداکثر ۱۰۰ مگابایت)
             </div>
-
-            <div id="statusMessage" class="status-message"></div>
-            <div id="loading" class="loading">
-                <div class="spinner"></div>
-                <p>در حال بارگذاری...</p>
+            <div id="heroPreview" class="hero-preview">${heroPreviewHtml(h.heroImg)}</div>
+            <div class="field__upload">
+              <input type="text" id="heroImg" data-scope="home" data-field="heroImg"
+                     value="${esc(h.heroImg)}" placeholder="/img/interior-cafe.jpg">
+              <button class="btn btn--ghost btn--upload" type="button" data-action="pick-hero">آپلود</button>
             </div>
+          </div>
+          <label class="field">
+            <span class="field__label">لینک لوکیشن (Google Maps)</span>
+            <input type="text" data-scope="home" data-field="location"
+                   value="${esc(h.location)}" placeholder="geo:35.849187,50.981813">
+          </label>
+          <label class="field">
+            <span class="field__label">لینک اینستاگرام</span>
+            <input type="text" data-scope="home" data-field="instagram"
+                   value="${esc(h.instagram)}" placeholder="https://instagram.com/tia_.cafe">
+          </label>
+        </section>
 
-            <!-- تنظیمات صفحه اصلی -->
-            <div class="section">
-                <div class="section-title">⚙️ تنظیمات صفحه اصلی</div>
+        <section class="card">
+          <h2 class="card__title">ذخیره‌سازی</h2>
+          <label class="field">
+            <span class="field__label">فاصله ذخیره خودکار (ثانیه — ۰ برای خاموش)</span>
+            <input id="autosave-interval" type="number" min="0" step="10" value="${autoSaveSec}">
+          </label>
+          <p class="hint">اگر تغییر ذخیره‌نشده‌ای وجود داشته باشد، در این فاصله خودکار روی گیت‌هاب ذخیره می‌شود.</p>
+        </section>
 
-                <div class="form-group">
-                    <p>تصویر هیرو</p>
-                    <div class="image-upload" onclick="document.getElementById('mixedInput').click()">
-                        <p>📎 کلیک کنید یا فایل را بکشید
-                            <br />
-                            (حداکثر ۱۰۰ مگابایت)
-                        </p>
-                        <input type="file" id="mixedInput" accept="image/*,video/*" style="display:none;"
-                            onchange="handleMediaUpload('hero', this)">
-                    </div>
-                    <img id="mixedPreview" class="media-preview" style="display:none;">
-                    <video id="mixedPreview_video" class="media-preview" style="display:none;" controls></video>
-                    <input type="text" id="heroImg" placeholder="/img/interior-cafe.jpg">
+        <section class="card">
+          <h2 class="card__title">مدیریت منو</h2>
+          <div class="category-tabs" id="categoryTabs"></div>
+          <button class="btn btn--add" type="button" data-action="add-category">+ افزودن دسته جدید</button>
+          <div id="categoryEditor"></div>
+        </section>`;
+
+      renderTabs();
+      renderMenuItems();
+    }
+
+    function renderTabs() {
+      const container = document.getElementById('categoryTabs');
+      if (!container) return;
+      container.innerHTML = model.menu.categories.map((cat) => `
+        <button type="button" class="category-tab${cat.id === currentCategory ? ' active' : ''}"
+                data-action="select-category" data-id="${esc(cat.id)}">
+          ${esc(cat.nameFA || cat.nameEN || cat.id)}
+          ${isHidden(cat.hidden) ? '<span class="tab-badge">مخفی</span>' : ''}
+        </button>`).join('');
+    }
+
+    function renderMenuItems() {
+      const container = document.getElementById('categoryEditor');
+      if (!container) return;
+      const categories = model.menu.categories;
+      const category = currentCategoryObj();
+      if (!category) { container.innerHTML = ''; return; }
+
+      const catIndex = categories.indexOf(category);
+      const catHidden = isHidden(category.hidden);
+      const html = [];
+
+      html.push(`
+        <div class="category-editor">
+          <div class="item-header">
+            <strong>ویرایش دسته</strong>
+            <div class="row-actions">
+              <button class="btn btn--ghost btn--icon" type="button" data-action="move-category"
+                      data-dir="-1" title="انتقال به بالا" ${catIndex === 0 ? 'disabled' : ''}>↑</button>
+              <button class="btn btn--ghost btn--icon" type="button" data-action="move-category"
+                      data-dir="1" title="انتقال به پایین" ${catIndex === categories.length - 1 ? 'disabled' : ''}>↓</button>
+              <button class="btn btn--danger" type="button" data-action="delete-category">حذف دسته</button>
+            </div>
+          </div>
+          <label class="field">
+            <span class="field__label">نام فارسی</span>
+            <input type="text" data-scope="category" data-field="nameFA" value="${esc(category.nameFA)}">
+          </label>
+          <label class="field">
+            <span class="field__label">نام انگلیسی</span>
+            <input type="text" data-scope="category" data-field="nameEN" value="${esc(category.nameEN)}">
+          </label>
+          <label class="field">
+            <span class="field__label">مسیر آیکون</span>
+            <input type="text" data-scope="category" data-field="icon" value="${esc(category.icon)}">
+          </label>
+          <label class="field">
+            <span class="field__label">شناسه (ID)</span>
+            <input type="text" value="${esc(category.id)}" disabled>
+          </label>
+          <label class="checkbox-row">
+            <span>دسته‌بندی مخفی شود؟</span>
+            <input type="checkbox" data-scope="category" data-field="hidden" ${catHidden ? 'checked' : ''}>
+          </label>
+        </div>`);
+
+      (category.items || []).forEach((item, index) => {
+        html.push(`
+          <div class="menu-item-card">
+            <div class="item-header">
+              <strong class="item-title-text">${esc(item.nameFA || 'آیتم جدید')}</strong>
+              <div class="row-actions">
+                <button class="btn btn--ghost btn--icon" type="button" data-action="move-item"
+                        data-index="${index}" data-dir="-1" title="انتقال به بالا" ${index === 0 ? 'disabled' : ''}>↑</button>
+                <button class="btn btn--ghost btn--icon" type="button" data-action="move-item"
+                        data-index="${index}" data-dir="1" title="انتقال به پایین" ${index === category.items.length - 1 ? 'disabled' : ''}>↓</button>
+                <button class="btn btn--danger" type="button" data-action="delete-item" data-index="${index}">حذف</button>
+              </div>
+            </div>
+            <label class="field">
+              <span class="field__label">نام فارسی</span>
+              <input type="text" data-scope="item" data-field="nameFA" data-index="${index}" value="${esc(item.nameFA)}">
+            </label>
+            <label class="field">
+              <span class="field__label">نام انگلیسی</span>
+              <input type="text" data-scope="item" data-field="nameEN" data-index="${index}" value="${esc(item.nameEN)}">
+            </label>
+            <div class="field">
+              <span class="field__label">تصویر آیتم</span>
+              <div class="item-img-row">
+                <div class="item-img-tile">
+                  <img id="itemImgPreview_${index}" class="${isRasterPath(item.img) ? 'card-photo' : ''}"
+                       src="${itemImgPreviewSrc(item.img)}" alt="">
                 </div>
-
-                <div class="form-group">
-                    <label>لینک لوکیشن (Google Maps)</label>
-                    <input type="text" id="location" placeholder="geo:35.849187,50.981813">
+                <div class="item-img-fields">
+                  <div class="item-img-upload" data-drop="item" data-action="pick-item-image" data-index="${index}">
+                    📎 آپلود تصویر (کلیک یا کشیدن فایل)
+                  </div>
+                  <div class="upload-progress" id="itemImgProgress_${index}">در حال آپلود...</div>
+                  <div class="img-hint">تصویر به‌طور خودکار به نسبت ۴۶:۳۶ برش و بهینه می‌شود (حداکثر ۱۰ مگابایت)</div>
+                  <input type="text" id="itemImgPath_${index}" data-item-image="${index}" value="${esc(item.img)}">
+                  <button type="button" class="btn btn--ghost btn--sm" data-action="reset-item-image" data-index="${index}">آیکون پیش‌فرض</button>
                 </div>
-
-                <div class="form-group">
-                    <label>لینک اینستاگرام</label>
-                    <input type="text" id="instagram" placeholder="https://instagram.com/tia_.cafe">
-                </div>
+              </div>
             </div>
-
-            <!-- مدیریت منو -->
-            <div class="section">
-                <div class="section-title">📋 مدیریت منو</div>
-
-                <div class="category-tabs" id="categoryTabs"></div>
-
-                <button class="btn btn-success" onclick="addCategory()">➕ افزودن دسته جدید</button>
-
-                <div id="menuItemsContainer"></div>
-
-                <button class="btn btn-success" onclick="addNewItem()">➕ افزودن آیتم جدید</button>
+            <div class="field--row">
+              <label class="field">
+                <span class="field__label">قیمت اول</span>
+                <input type="text" data-scope="item" data-field="price1" data-index="${index}" value="${esc(item.price1)}">
+              </label>
+              <label class="field">
+                <span class="field__label">قیمت دوم</span>
+                <input type="text" data-scope="item" data-field="price2" data-index="${index}" value="${esc(item.price2)}">
+              </label>
             </div>
+            <label class="field">
+              <span class="field__label">توضیحات</span>
+              <textarea data-scope="item" data-field="description" data-index="${index}">${esc(item.description)}</textarea>
+            </label>
+            <label class="checkbox-row">
+              <span>آیتم مخفی شود؟</span>
+              <input type="checkbox" data-scope="item" data-field="hidden" data-index="${index}" ${isHidden(item.hidden) ? 'checked' : ''}>
+            </label>
+          </div>`);
+      });
 
-            <div class="actions">
-                <button class="btn btn-success" onclick="saveChanges()">💾 ذخیره تغییرات</button>
-                <button class="btn" onclick="loadData()">🔄 بارگذاری مجدد</button>
-                <button class="btn btn-danger" onclick="logout()">🚪 خروج</button>
-            </div>
-        </div>
-    </div>
+      html.push('<button class="btn btn--add" type="button" data-action="add-item">+ افزودن آیتم جدید</button>');
+      container.innerHTML = html.join('');
+    }
 
-    <script>
-        let contentData = null;
-        let currentCategory = 'espressobar';
-        let GITHUB_REPO = '';
-        let GITHUB_TOKEN = '';
+    /* ------------------------------------------------------ item images */
 
-        // بررسی توکن ذخیره شده
-        window.onload = () => {
-            const savedToken = localStorage.getItem('github_token');
-            const savedRepo = localStorage.getItem('github_repo');
+    const DEFAULT_ITEM_ICON = '/img/icon-menu.svg';
+    const IMG_ASPECT_W = 46;
+    const IMG_ASPECT_H = 36;
+    const IMG_TARGET_W = 312;
+    const IMG_TARGET_H = Math.round(IMG_TARGET_W * IMG_ASPECT_H / IMG_ASPECT_W); // 244
+    const MAX_ITEM_IMG_BYTES = 10 * 1024 * 1024;
 
-            if (savedToken && savedRepo) {
-                GITHUB_TOKEN = savedToken;
-                GITHUB_REPO = savedRepo;
-                document.getElementById('authSection').style.display = 'none';
-                document.getElementById('mainContainer').style.display = 'flex';
-                loadData();
+    function isRasterPath(src) {
+      return /\.(png|jpe?g|gif|webp|avif|bmp)(\?.*)?$/i.test(String(src || ''));
+    }
+
+    function isVideoPath(src) {
+      return /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i.test(String(src || ''));
+    }
+
+    function repoRawUrl(path) {
+      const value = String(path || '');
+      if (/^(https?:|data:|blob:)/i.test(value)) return value;
+      return `https://raw.githubusercontent.com/${gh.repo}/${gh.branch}${value.startsWith('/') ? '' : '/'}${value}`;
+    }
+
+    function itemImgPreviewSrc(src) {
+      return repoRawUrl(String(src || DEFAULT_ITEM_ICON));
+    }
+
+    function heroPreviewHtml(path) {
+      if (!path) return '';
+      const src = esc(repoRawUrl(path));
+      return isVideoPath(path)
+        ? `<video class="media-preview" src="${src}" controls muted playsinline></video>`
+        : `<img class="media-preview" src="${src}" alt="">`;
+    }
+
+    function updateItemImage(index, value) {
+      const path = String(value || '').trim() || DEFAULT_ITEM_ICON;
+      const category = currentCategoryObj();
+      const item = category?.items[index];
+      if (!item) return;
+      item.img = path;
+
+      const preview = document.getElementById(`itemImgPreview_${index}`);
+      if (preview) {
+        preview.src = itemImgPreviewSrc(path);
+        preview.className = isRasterPath(path) ? 'card-photo' : '';
+      }
+      const field = document.getElementById(`itemImgPath_${index}`);
+      if (field) field.value = path;
+    }
+
+    function normalizeItemImage(file) {
+      return new Promise((resolve) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          try {
+            const targetRatio = IMG_TARGET_W / IMG_TARGET_H;
+            const srcRatio = img.naturalWidth / img.naturalHeight;
+
+            let sw = img.naturalWidth;
+            let sh = img.naturalHeight;
+            if (srcRatio > targetRatio) {
+              sw = Math.round(img.naturalHeight * targetRatio);
             } else {
-                document.getElementById('authSection').style.display = 'block';
+              sh = Math.round(img.naturalWidth / targetRatio);
             }
+            const sx = Math.round((img.naturalWidth - sw) / 2);
+            const sy = Math.round((img.naturalHeight - sh) / 2);
+
+            const outW = Math.min(IMG_TARGET_W, sw);
+            const outH = Math.round(outW / targetRatio);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = outW;
+            canvas.height = outH;
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
+
+            canvas.toBlob((blob) => {
+              if (!blob) return resolve({ blob: file, extension: null });
+              resolve({ blob, extension: 'webp' });
+            }, 'image/webp', 0.9);
+          } catch (e) {
+            console.warn('Image normalize failed, uploading original:', e);
+            resolve({ blob: file, extension: null });
+          }
         };
 
-        function authenticate() {
-            const token = document.getElementById('tokenInput').value.trim();
-            const repo = document.getElementById('repoInput').value.trim();
-
-            if (!token || !repo) {
-                alert('لطفاً تمام فیلدها را پر کنید');
-                return;
-            }
-
-            GITHUB_TOKEN = token;
-            GITHUB_REPO = repo;
-
-            // ذخیره در localStorage
-            localStorage.setItem('github_token', token);
-            localStorage.setItem('github_repo', repo);
-
-            document.getElementById('authSection').style.display = 'none';
-            document.getElementById('mainContainer').style.display = 'flex';
-
-            loadData();
-        }
-
-        function logout() {
-            if (!confirm('آیا از خروج مطمئن هستید؟')) return;
-
-            localStorage.removeItem('github_token');
-            localStorage.removeItem('github_repo');
-
-            location.reload();
-        }
-
-        async function loadData() {
-            showLoading(true);
-            try {
-                const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/data/content.json`, {
-                    headers: {
-                        'Authorization': `token ${GITHUB_TOKEN}`,
-                        'Accept': 'application/vnd.github.v3+json'
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error('خطا در دریافت داده‌ها. لطفاً توکن و نام repository را بررسی کنید.');
-                }
-
-                const data = await response.json();
-                console.log(data);
-
-                // Decode base64 properly to handle Unicode (UTF-8)
-                const binaryString = atob(data.content);
-                const bytes = new Uint8Array(binaryString.length);
-                for (let i = 0; i < binaryString.length; i++) {
-                    bytes[i] = binaryString.charCodeAt(i);
-                }
-                const content = new TextDecoder('utf-8').decode(bytes);
-
-                contentData = JSON.parse(content);
-                console.log(contentData);
-                contentData.sha = data.sha;
-
-                populateForm();
-                showMessage('داده‌ها با موفقیت بارگذاری شد', 'success');
-            } catch (error) {
-                showMessage('خطا در بارگذاری داده‌ها: ' + error.message, 'error');
-                console.error(error);
-            } finally {
-                showLoading(false);
-            }
-        }
-
-        function populateForm() {
-            document.getElementById('heroImg').value = contentData.homepage.heroImg;
-            document.getElementById('location').value = contentData.homepage.location;
-            document.getElementById('instagram').value = contentData.homepage.instagram;
-
-            renderCategoryTabs();
-            renderMenuItems();
-        }
-
-        function renderCategoryTabs() {
-            const container = document.getElementById('categoryTabs');
-            container.innerHTML = '';
-
-            contentData.menu.categories.forEach(cat => {
-                const tab = document.createElement('button');
-                tab.className = 'category-tab' + (cat.id === currentCategory ? ' active' : '');
-                tab.textContent = cat.nameFA;
-                tab.onclick = () => {
-                    currentCategory = cat.id;
-                    renderCategoryTabs();
-                    renderMenuItems();
-                };
-                container.appendChild(tab);
-            });
-        }
-
-        function renderMenuItems() {
-            const container = document.getElementById('menuItemsContainer');
-            container.innerHTML = '';
-
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            if (!category) return;
-
-            const catHidden = category.hidden === true || category.hidden === 'true';
-            container.innerHTML += `
-                <div class="category-editor">
-                    <div class="menu-item-header">
-                        <strong>ویرایش دسته</strong>
-                        <button class="btn btn-danger" onclick="deleteCategory()">🗑️ حذف دسته</button>
-                    </div>
-                    <div class="form-group">
-                        <label>نام فارسی</label>
-                        <input type="text" value="${category.nameFA || ''}" onchange="updateCategoryField('nameFA', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label>نام انگلیسی</label>
-                        <input type="text" value="${category.nameEN || ''}" onchange="updateCategoryField('nameEN', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label>مسیر آیکون</label>
-                        <input type="text" value="${category.icon || ''}" onchange="updateCategoryField('icon', this.value)">
-                    </div>
-                    <div class="form-group">
-                        <label>شناسه (ID)</label>
-                        <input type="text" value="${category.id || ''}" disabled>
-                    </div>
-                    <div class="category-hidden-checkbox">
-                        <p>دسته‌بندی مخفی شود؟</p>
-                        <input type="checkbox" ${catHidden ? "checked" : ""} onchange="updateCheckbox(this.checked)"/>
-                    </div>
-                </div>
-            `;
-
-            category.items.forEach((item, index) => {
-                const card = document.createElement('div');
-                card.className = 'menu-item-card';
-                card.innerHTML = `
-                    <div class="menu-item-header">
-                        <strong>${item.nameFA || 'آیتم جدید'}</strong>
-                        <button class="btn btn-danger" onclick="deleteItem(${index})">🗑️ حذف</button>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>نام فارسی</label>
-                        <input type="text" value="${item.nameFA}" onchange="updateItem(${index}, 'nameFA', this.value)">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>نام انگلیسی</label>
-                        <input type="text" value="${item.nameEN}" onchange="updateItem(${index}, 'nameEN', this.value)">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>تصویر آیتم</label>
-                        <div class="item-img-row">
-                            <div class="item-img-tile">
-                                <img id="itemImgPreview_${index}"
-                                     class="${isRasterPath(item.img) ? 'card-photo' : ''}"
-                                     src="${itemImgPreviewSrc(item.img)}" alt="">
-                            </div>
-                            <div class="item-img-fields">
-                                <div class="item-img-upload" data-item-index="${index}"
-                                     onclick="document.getElementById('itemImgInput_${index}').click()">
-                                    📎 آپلود تصویر (کلیک یا کشیدن فایل)
-                                    <input type="file" id="itemImgInput_${index}" accept="image/*"
-                                           style="display:none;" onchange="handleItemImageUpload(${index}, this)">
-                                </div>
-                                <div class="upload-progress" id="itemImgProgress_${index}">در حال آپلود...</div>
-                                <div class="img-hint">تصویر به‌طور خودکار به نسبت ۴۶:۳۶ برش و بهینه می‌شود (حداکثر ۱۰ مگابایت)</div>
-                                <input type="text" id="itemImgPath_${index}" value="${escapeAttr(item.img)}"
-                                       onchange="updateItemImage(${index}, this.value)">
-                                <button type="button" class="btn btn-sm" onclick="resetItemImage(${index})">↩️ آیکون پیش‌فرض</button>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>قیمت اول</label>
-                        <input type="text" value="${item.price1 || ''}" onchange="updateItem(${index}, 'price1', this.value)">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>قیمت دوم</label>
-                        <input type="text" value="${item.price2 || ''}" onchange="updateItem(${index}, 'price2', this.value)">
-                    </div>
-                    
-                    <div class="form-group">
-                        <label>توضیحات</label>
-                        <textarea onchange="updateItem(${index}, 'description', this.value)">${item.description || ''}</textarea>
-                    </div>
-
-                    <div class="category-hidden-checkbox">
-                        <p>آیتم مخفی شود؟</p>
-                        <input type="checkbox" ${(item.hidden === true || item.hidden === 'true') ? "checked" : ""} onchange="updateItem(${index}, 'hidden', this.checked ? 'true' : 'false')"/>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function updateCheckbox(value) {
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            category.hidden = value;
-        }
-
-        function updateItem(index, field, value) {
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            category.items[index][field] = value;
-        }
-
-        // ---- Item image helpers -------------------------------------------------
-
-        const DEFAULT_ITEM_ICON = '/img/icon-menu.svg';
-
-        // Reference logo aspect ratio (/img/icon-menu.svg is 46x36).
-        const IMG_ASPECT_W = 46;
-        const IMG_ASPECT_H = 36;
-        // Rendered at 78px wide on the card; store at 4x for retina displays.
-        const IMG_TARGET_W = 312;
-        const IMG_TARGET_H = Math.round(IMG_TARGET_W * IMG_ASPECT_H / IMG_ASPECT_W); // 244
-        const MAX_ITEM_IMG_BYTES = 10 * 1024 * 1024;
-
-        function escapeAttr(value) {
-            return String(value == null ? '' : value)
-                .replace(/&/g, '&amp;')
-                .replace(/"/g, '&quot;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
-
-        function isRasterPath(src) {
-            return /\.(png|jpe?g|gif|webp|avif|bmp)(\?.*)?$/i.test(String(src || ''));
-        }
-
-        // Resolve a repo-relative path to a raw.githubusercontent URL for preview.
-        function itemImgPreviewSrc(src) {
-            const path = String(src || DEFAULT_ITEM_ICON);
-            if (/^(https?:|data:)/i.test(path)) return escapeAttr(path);
-            return escapeAttr(`https://raw.githubusercontent.com/${GITHUB_REPO}/main${path.startsWith('/') ? '' : '/'}${path}`);
-        }
-
-        function updateItemImage(index, value) {
-            const path = String(value || '').trim() || DEFAULT_ITEM_ICON;
-            updateItem(index, 'img', path);
-
-            const preview = document.getElementById(`itemImgPreview_${index}`);
-            if (preview) {
-                preview.src = itemImgPreviewSrc(path);
-                preview.className = isRasterPath(path) ? 'card-photo' : '';
-            }
-            const field = document.getElementById(`itemImgPath_${index}`);
-            if (field) field.value = path;
-        }
-
-        function resetItemImage(index) {
-            updateItemImage(index, DEFAULT_ITEM_ICON);
-        }
-
-        /**
-         * Normalize an uploaded image to the reference logo's aspect ratio.
-         * Center-crops to 46:36 (cover semantics), scales to IMG_TARGET_W, and
-         * re-encodes as WebP so the stored asset matches how it renders.
-         * Falls back to the original file if the canvas pipeline is unavailable.
-         */
-        function normalizeItemImage(file) {
-            return new Promise((resolve) => {
-                const objectUrl = URL.createObjectURL(file);
-                const img = new Image();
-
-                img.onload = () => {
-                    URL.revokeObjectURL(objectUrl);
-                    try {
-                        const targetRatio = IMG_TARGET_W / IMG_TARGET_H;
-                        const srcRatio = img.naturalWidth / img.naturalHeight;
-
-                        // Center-crop the source to the target ratio.
-                        let sw = img.naturalWidth;
-                        let sh = img.naturalHeight;
-                        if (srcRatio > targetRatio) {
-                            sw = Math.round(img.naturalHeight * targetRatio);
-                        } else {
-                            sh = Math.round(img.naturalWidth / targetRatio);
-                        }
-                        const sx = Math.round((img.naturalWidth - sw) / 2);
-                        const sy = Math.round((img.naturalHeight - sh) / 2);
-
-                        // Never upscale past the source resolution.
-                        const outW = Math.min(IMG_TARGET_W, sw);
-                        const outH = Math.round(outW / targetRatio);
-
-                        const canvas = document.createElement('canvas');
-                        canvas.width = outW;
-                        canvas.height = outH;
-                        const ctx = canvas.getContext('2d');
-                        ctx.imageSmoothingEnabled = true;
-                        ctx.imageSmoothingQuality = 'high';
-                        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-
-                        canvas.toBlob((blob) => {
-                            if (!blob) return resolve({ blob: file, extension: null });
-                            resolve({ blob: blob, extension: 'webp' });
-                        }, 'image/webp', 0.9);
-                    } catch (e) {
-                        console.warn('Image normalize failed, uploading original:', e);
-                        resolve({ blob: file, extension: null });
-                    }
-                };
-
-                img.onerror = () => {
-                    URL.revokeObjectURL(objectUrl);
-                    resolve({ blob: file, extension: null });
-                };
-
-                img.src = objectUrl;
-            });
-        }
-
-        async function handleItemImageUpload(index, input) {
-            const file = input.files && input.files[0];
-            if (!file) return;
-
-            if (!file.type.startsWith('image/')) {
-                alert('فقط فایل تصویری مجاز است');
-                input.value = '';
-                return;
-            }
-            if (file.size > MAX_ITEM_IMG_BYTES) {
-                alert('حجم فایل بیش از ۱۰ مگابایت است');
-                input.value = '';
-                return;
-            }
-
-            const preview = document.getElementById(`itemImgPreview_${index}`);
-            const progress = document.getElementById(`itemImgProgress_${index}`);
-
-            // Immediate local preview.
-            const localUrl = URL.createObjectURL(file);
-            if (preview) {
-                preview.src = localUrl;
-                preview.className = 'card-photo';
-            }
-            if (progress) progress.style.display = 'block';
-
-            try {
-                // SVGs are already vector — upload untouched. Rasters get normalized.
-                const isSvg = file.type === 'image/svg+xml';
-                const normalized = isSvg
-                    ? { blob: file, extension: 'svg' }
-                    : await normalizeItemImage(file);
-
-                const result = await uploadToGitHub(normalized.blob, 'item', {
-                    filename: file.name,
-                    extension: normalized.extension
-                });
-
-                updateItemImage(index, '/' + result.path);
-                showMessage('✅ تصویر آیتم آپلود شد', 'success');
-            } catch (error) {
-                console.error('Item image upload error:', error);
-                alert('خطا در آپلود تصویر: ' + error.message);
-                // Roll back the optimistic preview.
-                const category = contentData.menu.categories.find(c => c.id === currentCategory);
-                updateItemImage(index, (category && category.items[index].img) || DEFAULT_ITEM_ICON);
-            } finally {
-                URL.revokeObjectURL(localUrl);
-                if (progress) progress.style.display = 'none';
-                input.value = '';
-            }
-        }
-
-        function updateCategoryField(field, value) {
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            category[field] = value;
-            if (field === 'nameFA') renderCategoryTabs();
-        }
-
-        function addCategory() {
-            const id = 'category-' + Date.now();
-            contentData.menu.categories.push({
-                id: id,
-                nameFA: 'دسته جدید',
-                nameEN: 'New Category',
-                icon: '/img/coffee.svg',
-                hidden: 'false',
-                items: []
-            });
-            currentCategory = id;
-            renderCategoryTabs();
-            renderMenuItems();
-        }
-
-        function deleteCategory() {
-            if (contentData.menu.categories.length <= 1) {
-                alert('حداقل یک دسته باید باقی بماند');
-                return;
-            }
-            if (!confirm('آیا از حذف این دسته و تمام آیتم‌های آن مطمئن هستید؟')) return;
-
-            const idx = contentData.menu.categories.findIndex(c => c.id === currentCategory);
-            if (idx === -1) return;
-            contentData.menu.categories.splice(idx, 1);
-            currentCategory = contentData.menu.categories[0].id;
-            renderCategoryTabs();
-            renderMenuItems();
-        }
-
-        function deleteItem(index) {
-            if (!confirm('آیا از حذف این آیتم مطمئن هستید؟')) return;
-
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            category.items.splice(index, 1);
-            renderMenuItems();
-        }
-
-        function addNewItem() {
-            const category = contentData.menu.categories.find(c => c.id === currentCategory);
-            category.items.push({
-                id: 'new-item-' + Date.now(),
-                nameFA: 'آیتم جدید',
-                nameEN: 'New Item',
-                img: DEFAULT_ITEM_ICON,
-                price1: '',
-                price2: '',
-                description: '',
-                hidden: 'false'
-            });
-            renderMenuItems();
-        }
-
-        async function saveChanges() {
-            contentData.homepage.heroImg = document.getElementById('heroImg').value;
-            contentData.homepage.location = document.getElementById('location').value;
-            contentData.homepage.instagram = document.getElementById('instagram').value;
-
-            showLoading(true);
-            try {
-                const content = JSON.stringify(contentData, null, 2);
-                const encodedContent = btoa(unescape(encodeURIComponent(content)));
-
-                const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/data/content.json`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `token ${GITHUB_TOKEN}`,
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        message: 'Update content via admin panel - ' + new Date().toISOString(),
-                        content: encodedContent,
-                        sha: contentData.sha
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error('خطا در ذخیره تغییرات');
-                }
-
-                const data = await response.json();
-                contentData.sha = data.content.sha;
-
-                showMessage('✅ تغییرات با موفقیت ذخیره شد! GitHub Actions در حال ساخت سایت است...', 'success');
-                alert('تغییرات با موفقیت ذخیره شد! GitHub Actions در حال ساخت سایت است...');
-
-            } catch (error) {
-                showMessage('❌ خطا در ذخیره تغییرات: ' + error.message, 'error');
-                console.error(error);
-            } finally {
-                showLoading(false);
-            }
-        }
-
-        function showMessage(message, type) {
-            const el = document.getElementById('statusMessage');
-            el.textContent = message;
-            el.className = 'status-message status-' + type;
-            el.style.display = 'block';
-            setTimeout(() => el.style.display = 'none', 5000);
-        }
-
-        function showLoading(show) {
-            document.getElementById('loading').style.display = show ? 'block' : 'none';
-        }
-
-        async function handleMediaUpload(section, input) {
-            const file = input.files[0];
-            if (!file) return;
-
-            const isVideo = file.type.startsWith('video/');
-            const isImage = file.type.startsWith('image/');
-
-            // Show preview
-            let preview;
-            if (section === 'hero') {
-                // Hide both previews first
-                document.getElementById('mixedPreview').style.display = 'none';
-                document.getElementById('mixedPreview_video').style.display = 'none';
-                preview = isVideo ? document.getElementById('mixedPreview_video') : document.getElementById('mixedPreview');
-            } else {
-                preview = document.getElementById(`${section}Preview`);
-            }
-
-            if (preview) {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    preview.src = e.target.result;
-                    preview.style.display = 'block';
-                };
-                reader.readAsDataURL(file);
-            }
-
-            // Upload to GitHub
-            try {
-                const type = isVideo ? "vid" : "img";
-                const result = await uploadToGitHub(file, type);
-                alert(`آپلود با موفقیت انجام شد!\n\nآدرس فایل:\n${result.url}`);
-                console.log('Upload result:', result);
-                document.getElementById('heroImg').value = '/' + result.path;
-            } catch (error) {
-                console.error('Upload error:', error);
-                alert('خطا در آپلود: ' + error.message);
-            }
-        }
-
-        // Upload a File or Blob to the GitHub repository.
-        // opts.filename / opts.extension let callers upload processed Blobs,
-        // which carry no `name` of their own.
-        async function uploadToGitHub(file, type, opts) {
-            opts = opts || {};
-
-            const sourceName = opts.filename || file.name || '';
-            const rawExt = opts.extension || (sourceName.includes('.') ? sourceName.split('.').pop() : '');
-            // Keep the path safe: only allow a short alphanumeric extension.
-            const extension = /^[A-Za-z0-9]{1,5}$/.test(rawExt) ? rawExt.toLowerCase() : 'bin';
-
-            const timestamp = Date.now();
-            const folder = 'img';
-            const filename = `${type}_${timestamp}.${extension}`;
-            const path = `${folder}/${filename}`;
-
-            // Convert file to base64
-            const base64Content = await fileToBase64(file);
-
-            // Check if file exists (get SHA if it does)
-            let sha = null;
-            try {
-                const checkResponse = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${path}`, {
-                    headers: {
-                        'Authorization': `token ${GITHUB_TOKEN}`,
-                        'Accept': 'application/vnd.github.v3+json'
-                    }
-                });
-                if (checkResponse.ok) {
-                    const data = await checkResponse.json();
-                    sha = data.sha;
-                }
-            } catch (e) {
-                // File doesn't exist, which is fine for new uploads
-            }
-
-            // Upload to GitHub
-            const uploadData = {
-                message: `${new Date().toISOString()} Upload media`,
-                content: base64Content,
-                branch: 'main'
-            };
-
-            if (sha) {
-                uploadData.sha = sha;
-            }
-
-            const response = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${path}`, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `token ${GITHUB_TOKEN}`,
-                    'Accept': 'application/vnd.github.v3+json',
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(uploadData)
-            });
-
-            if (!response.ok) {
-                const error = await response.json();
-                throw new Error(error.message || 'Upload failed');
-            }
-
-            const result = await response.json();
-
-            return {
-                path: path,
-                url: result.content.download_url,
-                htmlUrl: result.content.html_url
-            };
-        }
-
-        // Convert file to base64
-        function fileToBase64(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const base64 = reader.result.split(',')[1];
-                    resolve(base64);
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
-
-        // Drag and drop for the per-item image zones. Delegated on the container
-        // because item cards are re-rendered on every category switch.
-        (function setupItemImageDragDrop() {
-            const container = document.getElementById('menuItemsContainer');
-            if (!container) return;
-
-            const zoneOf = (e) => (e.target.closest ? e.target.closest('.item-img-upload') : null);
-
-            container.addEventListener('dragover', (e) => {
-                const zone = zoneOf(e);
-                if (!zone) return;
-                e.preventDefault();
-                zone.classList.add('dragover');
-            });
-
-            container.addEventListener('dragleave', (e) => {
-                const zone = zoneOf(e);
-                if (zone) zone.classList.remove('dragover');
-            });
-
-            container.addEventListener('drop', (e) => {
-                const zone = zoneOf(e);
-                if (!zone) return;
-                e.preventDefault();
-                zone.classList.remove('dragover');
-
-                const files = e.dataTransfer && e.dataTransfer.files;
-                if (!files || !files.length) return;
-
-                const index = Number(zone.dataset.itemIndex);
-                const input = document.getElementById(`itemImgInput_${index}`);
-                if (!input) return;
-
-                input.files = files;
-                handleItemImageUpload(index, input);
-            });
-        })();
-
-        // Setup drag and drop for all upload zones
-        document.querySelectorAll('.image-upload').forEach((zone, index) => {
-            const inputs = ['mixedInput'];
-            const sections = ['hero'];
-
-            zone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                zone.classList.add('dragover');
-            });
-
-            zone.addEventListener('dragleave', () => {
-                zone.classList.remove('dragover');
-            });
-
-            zone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                zone.classList.remove('dragover');
-
-                const files = e.dataTransfer.files;
-                if (files.length > 0) {
-                    const input = document.getElementById(inputs[index]);
-                    input.files = files;
-                    handleMediaUpload(sections[index], input);
-                }
-            });
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          resolve({ blob: file, extension: null });
+        };
+
+        img.src = objectUrl;
+      });
+    }
+
+    async function handleItemImageUpload(index, file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus('فقط فایل تصویری مجاز است', true);
+        return;
+      }
+      if (file.size > MAX_ITEM_IMG_BYTES) {
+        setStatus('حجم فایل بیش از ۱۰ مگابایت است', true);
+        return;
+      }
+
+      const category = currentCategoryObj();
+      const preview = document.getElementById(`itemImgPreview_${index}`);
+      const progress = document.getElementById(`itemImgProgress_${index}`);
+      const localUrl = URL.createObjectURL(file);
+      if (preview) {
+        preview.src = localUrl;
+        preview.className = 'card-photo';
+      }
+      if (progress) progress.style.display = 'block';
+
+      try {
+        const isSvg = file.type === 'image/svg+xml';
+        const normalized = isSvg
+          ? { blob: file, extension: 'svg' }
+          : await normalizeItemImage(file);
+
+        const result = await uploadToGitHub(normalized.blob, 'item', {
+          filename: file.name,
+          extension: normalized.extension,
         });
-    </script>
-</body>
 
+        updateItemImage(index, '/' + result.path);
+        markDirty();
+        setStatus('تصویر آیتم آپلود شد — «ذخیره» را بزنید ✓');
+      } catch (error) {
+        console.error('Item image upload error:', error);
+        const current = category?.items[index]?.img || DEFAULT_ITEM_ICON;
+        updateItemImage(index, current);
+        setStatus('خطا در آپلود تصویر: ' + error.message, true);
+      } finally {
+        URL.revokeObjectURL(localUrl);
+        if (progress) progress.style.display = 'none';
+      }
+    }
+
+    /* ------------------------------------------------------ hero media */
+
+    async function handleHeroUpload(file) {
+      if (!file) return;
+      const isVideo = file.type.startsWith('video/');
+      const isImage = file.type.startsWith('image/');
+      if (!isVideo && !isImage) {
+        setStatus('فقط فایل تصویری یا ویدیویی مجاز است', true);
+        return;
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        setStatus('حجم فایل بیش از ۱۰۰ مگابایت است', true);
+        return;
+      }
+
+      const preview = document.getElementById('heroPreview');
+      if (heroObjectUrl) URL.revokeObjectURL(heroObjectUrl);
+      heroObjectUrl = URL.createObjectURL(file);
+      if (preview) {
+        preview.innerHTML = isVideo
+          ? `<video class="media-preview" src="${heroObjectUrl}" controls muted playsinline></video>`
+          : `<img class="media-preview" src="${heroObjectUrl}" alt="">`;
+      }
+
+      setStatus('در حال آپلود…');
+      try {
+        const result = await uploadToGitHub(file, isVideo ? 'vid' : 'img');
+        model.homepage.heroImg = '/' + result.path;
+        const input = document.getElementById('heroImg');
+        if (input) input.value = '/' + result.path;
+        markDirty();
+        setStatus('تصویر آپلود شد — «ذخیره» را بزنید ✓');
+      } catch (error) {
+        console.error('Upload error:', error);
+        setStatus('خطا در آپلود: ' + error.message, true);
+      }
+    }
+
+    async function uploadToGitHub(file, type, opts = {}) {
+      const sourceName = opts.filename || file.name || '';
+      const rawExt = opts.extension || (sourceName.includes('.') ? sourceName.split('.').pop() : '');
+      const extension = /^[A-Za-z0-9]{1,5}$/.test(rawExt) ? rawExt.toLowerCase() : 'bin';
+      const path = `img/${type}_${Date.now()}.${extension}`;
+      const base64Content = await fileToBase64(file);
+
+      const response = await api(`/repos/${gh.repo}/contents/${path}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          message: `${new Date().toISOString()} Upload media`,
+          content: base64Content,
+          branch: gh.branch,
+        }),
+      });
+      if (!response.ok) {
+        let message = 'Upload failed';
+        try { message = (await response.json()).message || message; } catch { /* ignore */ }
+        throw new Error(message);
+      }
+      const result = await response.json();
+      return {
+        path,
+        url: result.content.download_url,
+        htmlUrl: result.content.html_url,
+      };
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /* ------------------------------------------------------ change tracking */
+
+    function markDirty() {
+      if (!dirty) lastAutoTry = Date.now();
+      dirty = true;
+      setStatus('تغییرات ذخیره نشده — «ذخیره» را بزنید یا منتظر ذخیره خودکار بمانید');
+    }
+
+    function setAutoSave(rawValue) {
+      let value = Math.floor(Number(rawValue) || 0);
+      if (value > 0 && value < 10) value = 10;
+      autoSaveSec = Math.max(0, value);
+      localStorage.setItem(AUTOSAVE_KEY, String(autoSaveSec));
+      const input = document.getElementById('autosave-interval');
+      if (input) input.value = String(autoSaveSec);
+      lastAutoTry = Date.now();
+    }
+
+    /* ------------------------------------------------------------- actions */
+
+    $app.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-action]');
+      if (!target) return;
+
+      switch (target.dataset.action) {
+        case 'pick-hero':
+          $heroFile.click();
+          break;
+        case 'pick-item-image':
+          itemImgIndex = Number(target.dataset.index);
+          $itemFile.click();
+          break;
+        case 'select-category':
+          currentCategory = target.dataset.id;
+          renderTabs();
+          renderMenuItems();
+          break;
+        case 'add-category':
+          addCategory();
+          break;
+        case 'delete-category':
+          deleteCategory();
+          break;
+        case 'add-item':
+          addItem();
+          break;
+        case 'delete-item':
+          deleteItem(Number(target.dataset.index));
+          break;
+        case 'move-category':
+          moveCategory(Number(target.dataset.dir));
+          break;
+        case 'move-item':
+          moveItem(Number(target.dataset.index), Number(target.dataset.dir));
+          break;
+        case 'reset-item-image':
+          updateItemImage(Number(target.dataset.index), DEFAULT_ITEM_ICON);
+          markDirty();
+          setStatus('آیکون پیش‌فرض انتخاب شد — «ذخیره» را بزنید');
+          break;
+      }
+    });
+
+    $app.addEventListener('input', (event) => {
+      const el = event.target;
+      if (!el.dataset || !el.dataset.scope || el.type === 'checkbox') return;
+      const { scope, field, index } = el.dataset;
+      const value = el.value;
+
+      if (scope === 'home') {
+        model.homepage[field] = value;
+      } else if (scope === 'category') {
+        const category = currentCategoryObj();
+        if (!category) return;
+        category[field] = value;
+        if (field === 'nameFA' || field === 'nameEN') renderTabs();
+      } else if (scope === 'item') {
+        const category = currentCategoryObj();
+        const item = category?.items[Number(index)];
+        if (!item) return;
+        item[field] = value;
+        if (field === 'nameFA') {
+          const title = el.closest('.menu-item-card')?.querySelector('.item-title-text');
+          if (title) title.textContent = value || 'آیتم جدید';
+        }
+      }
+      markDirty();
+    });
+
+    $app.addEventListener('change', (event) => {
+      const el = event.target;
+
+      if (el.id === 'autosave-interval') {
+        setAutoSave(el.value);
+        return;
+      }
+
+      if (el.type === 'checkbox' && el.dataset.scope === 'category' && el.dataset.field === 'hidden') {
+        const category = currentCategoryObj();
+        if (category) {
+          category.hidden = el.checked;
+          renderTabs();
+          markDirty();
+        }
+        return;
+      }
+
+      if (el.type === 'checkbox' && el.dataset.scope === 'item' && el.dataset.field === 'hidden') {
+        const item = currentCategoryObj()?.items[Number(el.dataset.index)];
+        if (item) {
+          item.hidden = el.checked ? 'true' : 'false';
+          markDirty();
+        }
+        return;
+      }
+
+      if (el.dataset && el.dataset.itemImage !== undefined) {
+        updateItemImage(Number(el.dataset.itemImage), el.value);
+        markDirty();
+      }
+    });
+
+    $heroFile.addEventListener('change', () => {
+      const file = $heroFile.files[0];
+      $heroFile.value = '';
+      if (file) handleHeroUpload(file);
+    });
+
+    $itemFile.addEventListener('change', () => {
+      const file = $itemFile.files[0];
+      const index = itemImgIndex;
+      $itemFile.value = '';
+      if (file && index !== null) handleItemImageUpload(index, file);
+    });
+
+    $app.addEventListener('dragover', (event) => {
+      const zone = event.target.closest('[data-drop]');
+      if (!zone) return;
+      event.preventDefault();
+      zone.classList.add('dragover');
+    });
+
+    $app.addEventListener('dragleave', (event) => {
+      const zone = event.target.closest('[data-drop]');
+      if (zone) zone.classList.remove('dragover');
+    });
+
+    $app.addEventListener('drop', (event) => {
+      const zone = event.target.closest('[data-drop]');
+      if (!zone) return;
+      event.preventDefault();
+      zone.classList.remove('dragover');
+      const files = event.dataTransfer && event.dataTransfer.files;
+      if (!files || !files.length) return;
+      if (zone.dataset.drop === 'hero') handleHeroUpload(files[0]);
+      else if (zone.dataset.drop === 'item') {
+        handleItemImageUpload(Number(zone.dataset.index), files[0]);
+      }
+    });
+
+    function addCategory() {
+      const id = 'category-' + Date.now();
+      model.menu.categories.push({
+        id,
+        nameFA: 'دسته جدید',
+        nameEN: 'New Category',
+        icon: '/img/coffee.svg',
+        hidden: false,
+        items: [],
+      });
+      currentCategory = id;
+      renderTabs();
+      renderMenuItems();
+      markDirty();
+    }
+
+    function deleteCategory() {
+      if (model.menu.categories.length <= 1) {
+        setStatus('حداقل یک دسته باید باقی بماند', true);
+        return;
+      }
+      if (!confirm('آیا از حذف این دسته و تمام آیتم‌های آن مطمئن هستید؟')) return;
+      const index = model.menu.categories.findIndex((c) => c.id === currentCategory);
+      if (index === -1) return;
+      model.menu.categories.splice(index, 1);
+      currentCategory = model.menu.categories[0].id;
+      renderTabs();
+      renderMenuItems();
+      markDirty();
+    }
+
+    function addItem() {
+      const category = currentCategoryObj();
+      if (!category) return;
+      category.items.push({
+        id: 'new-item-' + Date.now(),
+        nameFA: 'آیتم جدید',
+        nameEN: 'New Item',
+        img: DEFAULT_ITEM_ICON,
+        price1: '',
+        price2: '',
+        description: '',
+        hidden: 'false',
+      });
+      renderMenuItems();
+      markDirty();
+    }
+
+    function deleteItem(index) {
+      const category = currentCategoryObj();
+      if (!category) return;
+      if (!confirm('آیا از حذف این آیتم مطمئن هستید؟')) return;
+      category.items.splice(index, 1);
+      renderMenuItems();
+      markDirty();
+    }
+
+    function moveCategory(dir) {
+      const categories = model.menu.categories;
+      const index = categories.findIndex((c) => c.id === currentCategory);
+      const next = index + dir;
+      if (index === -1 || next < 0 || next >= categories.length) return;
+      [categories[index], categories[next]] = [categories[next], categories[index]];
+      renderTabs();
+      renderMenuItems();
+      markDirty();
+    }
+
+    function moveItem(index, dir) {
+      const category = currentCategoryObj();
+      if (!category) return;
+      const next = index + dir;
+      if (next < 0 || next >= category.items.length) return;
+      [category.items[index], category.items[next]] = [category.items[next], category.items[index]];
+      renderMenuItems();
+      markDirty();
+    }
+
+    /* ------------------------------------------------------------- save */
+
+    async function saveChanges(isAuto = false) {
+      if (saving || !gh || !model) return;
+      saving = true;
+      try {
+        const json = `${JSON.stringify(model, null, 2)}\n`;
+        const response = await api(`/repos/${gh.repo}/contents/data/content.json`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: 'update menu from admin panel',
+            content: b64encode(json),
+            sha: gh.contentSha,
+            branch: gh.branch,
+          }),
+        });
+        if (!response.ok) throw new Error(`GitHub ${response.status}`);
+        gh.contentSha = (await response.json()).content.sha;
+        dirty = false;
+        if (isAuto) {
+          setStatus(`ذخیره خودکار انجام شد ✓ ${new Date().toLocaleTimeString('fa-IR')}`);
+        } else {
+          setStatus('ذخیره شد ✓');
+          showToast('ذخیره شد — چند دقیقه صبر کنید تا سایت بازسازی شود ✓');
+        }
+      } catch (error) {
+        setStatus(`ذخیره ناموفق: ${error.message}`, true);
+      } finally {
+        saving = false;
+      }
+    }
+
+    document.getElementById('btn-save').addEventListener('click', () => saveChanges(false));
+
+    setInterval(() => {
+      if (!gh || saving || !dirty || autoSaveSec <= 0) return;
+      if (Date.now() - lastAutoTry < autoSaveSec * 1000) return;
+      lastAutoTry = Date.now();
+      saveChanges(true);
+    }, 1000);
+
+    /* ------------------------------------------------- download backup */
+
+    document.getElementById('btn-download').addEventListener('click', async () => {
+      if (!gh) return;
+      try {
+        const response = await fetch(
+          `${BACKUP_ENDPOINT}?repo=${encodeURIComponent(gh.repo)}&branch=${encodeURIComponent(gh.branch)}`,
+          { headers: { authorization: `Bearer ${gh.token}` } },
+        );
+        if (!response.ok) throw new Error(`بکاپ ${response.status}`);
+        const blob = await response.blob();
+        const link = Object.assign(document.createElement('a'), {
+          href: URL.createObjectURL(blob),
+          download: 'tia-cafe-backup.zip',
+        });
+        link.click();
+        URL.revokeObjectURL(link.href);
+      } catch (error) {
+        setStatus(`دانلود بکاپ ناموفق: ${error.message}`, true);
+      }
+    });
+
+    /* ------------------------------------------------------------- logout */
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      if (dirty && !confirm('تغییرات ذخیره‌نشده دارید. از خروج مطمئن هستید؟')) return;
+      sessionStorage.clear();
+      location.reload();
+    });
+
+    /* ------------------------------------------------------------- login */
+
+    async function login(password) {
+      try {
+        setStatus('در حال ورود…');
+        const response = await fetch('data/secret.json', { cache: 'no-store' });
+        if (!response.ok) {
+          throw Object.assign(new Error('no-secret'), {
+            userMessage: 'فایل رمز (data/secret.json) تنظیم نشده — با اسکریپت encode-secret بسازید و کامیت کنید',
+          });
+        }
+        const secret = await response.json();
+        const token = await decryptSecret(password, secret);
+        gh = { repo: secret.repo, token, branch: 'main' };
+        try {
+          const repoInfo = await api(`/repos/${gh.repo}`);
+          if (repoInfo.ok) gh.branch = (await repoInfo.json()).default_branch;
+          else throw new Error('repo');
+        } catch {
+          gh = null;
+          throw Object.assign(new Error('bad-token'), {
+            userMessage: 'رمز عبور نادرست است',
+          });
+        }
+        sessionStorage.setItem('gh-token', token);
+        await loadMenu();
+        setStatus('خوش آمدید ✓');
+      } catch (error) {
+        setStatus(error.userMessage ?? 'رمز عبور نادرست است', true);
+      }
+    }
+
+    /* -------------------------------------------------------------- init */
+
+    renderLogin();
+  })();
+  </script>
+</body>
 </html>

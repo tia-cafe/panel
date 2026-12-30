@@ -1,0 +1,8 @@
+name = "tia-cafe-backup"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+
+routes = [
+  { pattern = "panel-backup.tiamenu.ir", custom_domain = true },
+]
