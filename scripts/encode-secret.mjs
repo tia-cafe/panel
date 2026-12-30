@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Encrypts a GitHub token with a password (PBKDF2-SHA256 → AES-GCM) and
- * writes data/secret.json. That file IS committed: it is useless without
+ * writes site/data/secret.json. That file IS committed: it is useless without
  * the password. The admin panel decrypts it in the browser with the same
  * password to recover the token.
  *
@@ -45,10 +45,10 @@ const data = await crypto.subtle.encrypt(
   new TextEncoder().encode(token),
 );
 
-const dir = new URL('../data/', import.meta.url);
+const dir = new URL('../site/data/', import.meta.url);
 mkdirSync(dir, { recursive: true });
 writeFileSync(
   new URL('secret.json', dir),
   `${JSON.stringify({ repo, salt: b64(salt), iv: b64(iv), data: b64(data) }, null, 2)}\n`,
 );
-console.log('data/secret.json written — commit it (it only holds ciphertext).');
+console.log('site/data/secret.json written — commit it (it only holds ciphertext).');
