@@ -1241,23 +1241,40 @@
           });
         }
         const secret = await response.json();
-        const token = await decryptSecret(password, secret);
-        gh = { repo: secret.repo, token, branch: 'main' };
+        let token;
         try {
-          const repoInfo = await api(`/repos/${gh.repo}`);
-          if (repoInfo.ok) gh.branch = (await repoInfo.json()).default_branch;
-          else throw new Error('repo');
+          token = await decryptSecret(password, secret);
         } catch {
-          gh = null;
-          throw Object.assign(new Error('bad-token'), {
+          throw Object.assign(new Error('bad-password'), {
             userMessage: 'رمز عبور نادرست است',
           });
         }
+        gh = { repo: secret.repo, token, branch: 'main' };
+        const repoInfo = await api(`/repos/${gh.repo}`);
+        if (!repoInfo.ok) {
+          const status = repoInfo.status;
+          gh = null;
+          throw Object.assign(new Error('repo'), {
+            userMessage: status === 401
+              ? 'رمز عبور درست است اما توکن گیت‌هاب نامعتبر یا منقضی شده'
+              : status === 404 || status === 403
+                ? 'توکن گیت‌هاب به مخزن دسترسی ندارد'
+                : `خطای گیت‌هاب ${status}`,
+          });
+        }
+        gh.branch = (await repoInfo.json()).default_branch;
         sessionStorage.setItem('gh-token', token);
-        await loadMenu();
+        try {
+          await loadMenu();
+        } catch (error) {
+          gh = null;
+          throw Object.assign(new Error('load-menu'), {
+            userMessage: `خطا در دریافت محتوای منو: ${error.message}`,
+          });
+        }
         showToast('خوش آمدید ✓');
       } catch (error) {
-        showToast(error.userMessage ?? 'رمز عبور نادرست است', true);
+        showToast(error.userMessage ?? `خطای ورود: ${error.message}`, true);
       }
     }
 
