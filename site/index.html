@@ -43,6 +43,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
 
     body {
       font-family: 'IranSansX', Tahoma, sans-serif;
@@ -105,15 +106,6 @@
     }
     .btn--add:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
 
-    .admin-status {
-      text-align: center;
-      padding: 10px 16px;
-      font-size: 14px;
-      color: var(--text-gray);
-      min-height: 36px;
-    }
-    .admin-status.is-error { color: var(--danger); }
-
     .toast {
       position: fixed;
       bottom: 20px;
@@ -129,6 +121,7 @@
       font-size: 14px;
       text-align: center;
     }
+    .toast.is-error { background: var(--danger); }
 
     .admin-app {
       max-width: 680px;
@@ -138,6 +131,7 @@
       flex-direction: column;
       gap: 16px;
     }
+    .admin-app--login { max-width: none; padding: 0; }
 
     .card {
       background: var(--card-bg);
@@ -194,8 +188,43 @@
     .hint { font-size: 12px; color: var(--text-gray); line-height: 1.7; }
     .img-hint { font-size: 11px; color: var(--text-gray); margin-top: 6px; line-height: 1.6; }
 
-    .login { max-width: 340px; margin: 48px auto 0; }
-    .login .btn { width: 100%; margin-top: 4px; }
+    .login-screen {
+      min-height: calc(100dvh - 64px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 56px;
+      background: radial-gradient(circle at 50% 0%, #dbe6fb 0%, var(--page-bg) 55%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--card-bg);
+      border: 0.5px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 18px 48px rgb(38 89 191 / 0.14);
+      padding: 30px 26px 24px;
+      text-align: center;
+    }
+    .login-mark {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 14px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, #2659BF, #1b3f8c);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgb(38 89 191 / 0.32);
+    }
+    .login-mark svg { width: 30px; height: 30px; }
+    .login-title { font-size: 22px; font-weight: 700; color: var(--text-dark); }
+    .login-subtitle { font-size: 13px; color: var(--text-gray); margin: 5px 0 22px; }
+    .login-card .field { text-align: right; margin-bottom: 16px; }
+    .login-card .field input { padding: 12px 14px; font-size: 15px; border-radius: 12px; }
+    .login-submit { width: 100%; padding: 12px 16px; font-size: 15px; border-radius: 12px; }
+    .login-note { margin-top: 16px; font-size: 11px; color: var(--text-gray); line-height: 1.8; }
 
     /* -------------------------------------------------------------- hero */
 
@@ -366,7 +395,6 @@
       <button id="btn-logout" class="btn btn--ghost" type="button">خروج</button>
     </div>
   </header>
-  <p id="status" class="admin-status" role="status"></p>
   <main id="app" class="admin-app"></main>
   <div id="toast" class="toast" hidden></div>
   <input type="file" id="heroFile" accept="image/*,video/*" hidden>
@@ -375,7 +403,6 @@
   <script>
   (() => {
     const $app = document.getElementById('app');
-    const $status = document.getElementById('status');
     const $actions = document.getElementById('admin-actions');
     const $toast = document.getElementById('toast');
     const $heroFile = document.getElementById('heroFile');
@@ -389,40 +416,61 @@
     let itemImgIndex = null;
     let heroObjectUrl = null;
 
-    const BACKUP_ENDPOINT = 'https://panel-backup.tiamenu.ir/backup';
+    const BACKUP_ENDPOINT = '/backup';
 
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
     ));
 
-    const setStatus = (message, isError = false) => {
-      $status.textContent = message;
-      $status.classList.toggle('is-error', isError);
-    };
-
-    const showToast = (message) => {
+    const showToast = (message, isError = false) => {
       $toast.textContent = message;
+      $toast.classList.toggle('is-error', isError);
       $toast.hidden = false;
       clearTimeout(showToast.timer);
-      showToast.timer = setTimeout(() => { $toast.hidden = true; }, 4000);
+      showToast.timer = setTimeout(() => { $toast.hidden = true; }, isError ? 5500 : 4000);
     };
 
     /* ------------------------------------------------------------- login UI */
 
     function renderLogin() {
       $actions.hidden = true;
+      $app.classList.add('admin-app--login');
       $app.innerHTML = `
-        <section class="card login">
-          <h2 class="card__title">ورود مدیر</h2>
-          <label class="field">
-            <span class="field__label">رمز عبور</span>
-            <input id="login-password" type="password" autocomplete="current-password">
-          </label>
-          <button id="btn-login" class="btn btn--brand" type="button">ورود</button>
+        <section class="login-screen">
+          <div class="login-card">
+            <div class="login-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="11" width="14" height="10" rx="2.5"/>
+                <path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+                <circle cx="12" cy="16" r="1.3" fill="currentColor" stroke="none"/>
+              </svg>
+            </div>
+            <h2 class="login-title">کافه تیا</h2>
+            <p class="login-subtitle">ورود به پنل مدیریت منو</p>
+            <label class="field">
+              <span class="field__label">رمز عبور</span>
+              <input id="login-password" type="password" autocomplete="current-password"
+                     placeholder="رمز عبور را وارد کنید">
+            </label>
+            <button id="btn-login" class="btn btn--brand login-submit" type="button">ورود به پنل</button>
+            <p class="login-note">دسترسی مخصوص مدیر کافه است<br>ارتباط امن با گیت‌هاب</p>
+          </div>
         </section>`;
       const $password = document.getElementById('login-password');
-      const tryLogin = () => login($password.value);
-      document.getElementById('btn-login').addEventListener('click', tryLogin);
+      const $button = document.getElementById('btn-login');
+      let busy = false;
+      const tryLogin = async () => {
+        if (busy) return;
+        busy = true;
+        $button.disabled = true;
+        $button.textContent = 'در حال ورود…';
+        await login($password.value);
+        busy = false;
+        $button.disabled = false;
+        $button.textContent = 'ورود به پنل';
+      };
+      $button.addEventListener('click', tryLogin);
       $password.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); });
       $password.focus();
     }
@@ -501,6 +549,7 @@
 
     function renderEditor() {
       $actions.hidden = false;
+      $app.classList.remove('admin-app--login');
       const m = model;
       const h = m.homepage;
       $app.innerHTML = `
@@ -772,11 +821,11 @@
     async function handleItemImageUpload(index, file) {
       if (!file) return;
       if (!file.type.startsWith('image/')) {
-        setStatus('فقط فایل تصویری مجاز است', true);
+        showToast('فقط فایل تصویری مجاز است', true);
         return;
       }
       if (file.size > MAX_ITEM_IMG_BYTES) {
-        setStatus('حجم فایل بیش از ۱۰ مگابایت است', true);
+        showToast('حجم فایل بیش از ۱۰ مگابایت است', true);
         return;
       }
 
@@ -803,12 +852,12 @@
 
         updateItemImage(index, '/' + result.path);
         markDirty();
-        setStatus('تصویر آیتم آپلود شد — «ذخیره» را بزنید ✓');
+        showToast('تصویر آیتم آپلود شد — «ذخیره» را بزنید ✓');
       } catch (error) {
         console.error('Item image upload error:', error);
         const current = category?.items[index]?.img || DEFAULT_ITEM_ICON;
         updateItemImage(index, current);
-        setStatus('خطا در آپلود تصویر: ' + error.message, true);
+        showToast('خطا در آپلود تصویر: ' + error.message, true);
       } finally {
         URL.revokeObjectURL(localUrl);
         if (progress) progress.style.display = 'none';
@@ -822,11 +871,11 @@
       const isVideo = file.type.startsWith('video/');
       const isImage = file.type.startsWith('image/');
       if (!isVideo && !isImage) {
-        setStatus('فقط فایل تصویری یا ویدیویی مجاز است', true);
+        showToast('فقط فایل تصویری یا ویدیویی مجاز است', true);
         return;
       }
       if (file.size > 100 * 1024 * 1024) {
-        setStatus('حجم فایل بیش از ۱۰۰ مگابایت است', true);
+        showToast('حجم فایل بیش از ۱۰۰ مگابایت است', true);
         return;
       }
 
@@ -839,17 +888,17 @@
           : `<img class="media-preview" src="${heroObjectUrl}" alt="">`;
       }
 
-      setStatus('در حال آپلود…');
+      showToast('در حال آپلود…');
       try {
         const result = await uploadToGitHub(file, isVideo ? 'vid' : 'img');
         model.homepage.heroImg = '/' + result.path;
         const input = document.getElementById('heroImg');
         if (input) input.value = '/' + result.path;
         markDirty();
-        setStatus('تصویر آپلود شد — «ذخیره» را بزنید ✓');
+        showToast('تصویر آپلود شد — «ذخیره» را بزنید ✓');
       } catch (error) {
         console.error('Upload error:', error);
-        setStatus('خطا در آپلود: ' + error.message, true);
+        showToast('خطا در آپلود: ' + error.message, true);
       }
     }
 
@@ -893,8 +942,8 @@
     /* ------------------------------------------------------ change tracking */
 
     function markDirty() {
+      if (!dirty) showToast('تغییرات ذخیره نشده — «ذخیره» را بزنید');
       dirty = true;
-      setStatus('تغییرات ذخیره نشده — «ذخیره» را بزنید');
     }
 
     /* ------------------------------------------------------------- actions */
@@ -937,7 +986,7 @@
         case 'reset-item-image':
           updateItemImage(Number(target.dataset.index), DEFAULT_ITEM_ICON);
           markDirty();
-          setStatus('آیکون پیش‌فرض انتخاب شد — «ذخیره» را بزنید');
+          showToast('آیکون پیش‌فرض انتخاب شد — «ذخیره» را بزنید');
           break;
       }
     });
@@ -1052,7 +1101,7 @@
 
     function deleteCategory() {
       if (model.menu.categories.length <= 1) {
-        setStatus('حداقل یک دسته باید باقی بماند', true);
+        showToast('حداقل یک دسته باید باقی بماند', true);
         return;
       }
       if (!confirm('آیا از حذف این دسته و تمام آیتم‌های آن مطمئن هستید؟')) return;
@@ -1131,10 +1180,9 @@
         if (!response.ok) throw new Error(`GitHub ${response.status}`);
         gh.contentSha = (await response.json()).content.sha;
         dirty = false;
-        setStatus('ذخیره شد ✓');
         showToast('ذخیره شد — چند دقیقه صبر کنید تا سایت بازسازی شود ✓');
       } catch (error) {
-        setStatus(`ذخیره ناموفق: ${error.message}`, true);
+        showToast(`ذخیره ناموفق: ${error.message}`, true);
       } finally {
         saving = false;
       }
@@ -1144,8 +1192,14 @@
 
     /* ------------------------------------------------- download backup */
 
-    document.getElementById('btn-download').addEventListener('click', async () => {
-      if (!gh) return;
+    document.getElementById('btn-download').addEventListener('click', async (event) => {
+      if (!gh || !gh.token) {
+        showToast('برای دریافت بکاپ ابتدا وارد شوید', true);
+        return;
+      }
+      const button = event.currentTarget;
+      if (button.disabled) return;
+      button.disabled = true;
       try {
         const response = await fetch(
           `${BACKUP_ENDPOINT}?repo=${encodeURIComponent(gh.repo)}&branch=${encodeURIComponent(gh.branch)}`,
@@ -1153,14 +1207,18 @@
         );
         if (!response.ok) throw new Error(`بکاپ ${response.status}`);
         const blob = await response.blob();
-        const link = Object.assign(document.createElement('a'), {
-          href: URL.createObjectURL(blob),
-          download: 'tia-cafe-backup.zip',
-        });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'tia-cafe-backup.zip';
+        document.body.appendChild(link);
         link.click();
-        URL.revokeObjectURL(link.href);
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+        showToast('دانلود بکاپ شروع شد ✓');
       } catch (error) {
-        setStatus(`دانلود بکاپ ناموفق: ${error.message}`, true);
+        showToast(`دانلود بکاپ ناموفق: ${error.message}`, true);
+      } finally {
+        button.disabled = false;
       }
     });
 
@@ -1176,7 +1234,6 @@
 
     async function login(password) {
       try {
-        setStatus('در حال ورود…');
         const response = await fetch('data/secret.json', { cache: 'no-store' });
         if (!response.ok) {
           throw Object.assign(new Error('no-secret'), {
@@ -1198,9 +1255,9 @@
         }
         sessionStorage.setItem('gh-token', token);
         await loadMenu();
-        setStatus('خوش آمدید ✓');
+        showToast('خوش آمدید ✓');
       } catch (error) {
-        setStatus(error.userMessage ?? 'رمز عبور نادرست است', true);
+        showToast(error.userMessage ?? 'رمز عبور نادرست است', true);
       }
     }
 
