@@ -390,13 +390,6 @@
     let heroObjectUrl = null;
 
     const BACKUP_ENDPOINT = 'https://panel-backup.tiamenu.ir/backup';
-    const AUTOSAVE_KEY = 'tiacafe-autosave-sec';
-    const loadAutoSave = () => {
-      const value = Number(localStorage.getItem(AUTOSAVE_KEY));
-      return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 60;
-    };
-    let autoSaveSec = loadAutoSave();
-    let lastAutoTry = Date.now();
 
     const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
@@ -493,6 +486,7 @@
       gh.contentSha = file.sha;
       model = JSON.parse(new TextDecoder().decode(bytesFromB64(file.content)));
       delete model.sha;
+      if (model.homepage.cartTtlMinutes == null) model.homepage.cartTtlMinutes = 120;
       currentCategory = model.menu.categories[0]?.id || '';
       renderEditor();
     }
@@ -534,15 +528,12 @@
             <input type="text" data-scope="home" data-field="instagram"
                    value="${esc(h.instagram)}" placeholder="https://instagram.com/tia_.cafe">
           </label>
-        </section>
-
-        <section class="card">
-          <h2 class="card__title">ذخیره‌سازی</h2>
           <label class="field">
-            <span class="field__label">فاصله ذخیره خودکار (ثانیه — ۰ برای خاموش)</span>
-            <input id="autosave-interval" type="number" min="0" step="10" value="${autoSaveSec}">
+            <span class="field__label">مدت اعتبار سبد خرید در localStorage (دقیقه)</span>
+            <input type="number" min="1" step="1" data-scope="home" data-field="cartTtlMinutes"
+                   value="${esc(h.cartTtlMinutes)}">
           </label>
-          <p class="hint">اگر تغییر ذخیره‌نشده‌ای وجود داشته باشد، در این فاصله خودکار روی گیت‌هاب ذخیره می‌شود.</p>
+          <p class="hint">سبد خرید ذخیره‌شده در مرورگر بعد از این مدت منقضی و پاک می‌شود (پیش‌فرض ۱۲۰ دقیقه).</p>
         </section>
 
         <section class="card">
@@ -902,19 +893,8 @@
     /* ------------------------------------------------------ change tracking */
 
     function markDirty() {
-      if (!dirty) lastAutoTry = Date.now();
       dirty = true;
-      setStatus('تغییرات ذخیره نشده — «ذخیره» را بزنید یا منتظر ذخیره خودکار بمانید');
-    }
-
-    function setAutoSave(rawValue) {
-      let value = Math.floor(Number(rawValue) || 0);
-      if (value > 0 && value < 10) value = 10;
-      autoSaveSec = Math.max(0, value);
-      localStorage.setItem(AUTOSAVE_KEY, String(autoSaveSec));
-      const input = document.getElementById('autosave-interval');
-      if (input) input.value = String(autoSaveSec);
-      lastAutoTry = Date.now();
+      setStatus('تغییرات ذخیره نشده — «ذخیره» را بزنید');
     }
 
     /* ------------------------------------------------------------- actions */
@@ -990,11 +970,6 @@
 
     $app.addEventListener('change', (event) => {
       const el = event.target;
-
-      if (el.id === 'autosave-interval') {
-        setAutoSave(el.value);
-        return;
-      }
 
       if (el.type === 'checkbox' && el.dataset.scope === 'category' && el.dataset.field === 'hidden') {
         const category = currentCategoryObj();
@@ -1139,7 +1114,7 @@
 
     /* ------------------------------------------------------------- save */
 
-    async function saveChanges(isAuto = false) {
+    async function saveChanges() {
       if (saving || !gh || !model) return;
       saving = true;
       try {
@@ -1156,12 +1131,8 @@
         if (!response.ok) throw new Error(`GitHub ${response.status}`);
         gh.contentSha = (await response.json()).content.sha;
         dirty = false;
-        if (isAuto) {
-          setStatus(`ذخیره خودکار انجام شد ✓ ${new Date().toLocaleTimeString('fa-IR')}`);
-        } else {
-          setStatus('ذخیره شد ✓');
-          showToast('ذخیره شد — چند دقیقه صبر کنید تا سایت بازسازی شود ✓');
-        }
+        setStatus('ذخیره شد ✓');
+        showToast('ذخیره شد — چند دقیقه صبر کنید تا سایت بازسازی شود ✓');
       } catch (error) {
         setStatus(`ذخیره ناموفق: ${error.message}`, true);
       } finally {
@@ -1169,14 +1140,7 @@
       }
     }
 
-    document.getElementById('btn-save').addEventListener('click', () => saveChanges(false));
-
-    setInterval(() => {
-      if (!gh || saving || !dirty || autoSaveSec <= 0) return;
-      if (Date.now() - lastAutoTry < autoSaveSec * 1000) return;
-      lastAutoTry = Date.now();
-      saveChanges(true);
-    }, 1000);
+    document.getElementById('btn-save').addEventListener('click', () => saveChanges());
 
     /* ------------------------------------------------- download backup */
 
